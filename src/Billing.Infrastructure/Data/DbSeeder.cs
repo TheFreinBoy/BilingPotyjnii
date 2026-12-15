@@ -42,11 +42,11 @@ public static class DbSeeder
         foreach (var (k, v) in SettingsService.Defaults) db.Settings.Add(new SystemSetting { Key = k, Value = v });
 
         Tariff T(string name, string desc, decimal price, int gb, int min, int sms, TariffFocus focus,
-            SubscriberCategory? cat = null, decimal mb = 0.03m, bool active = true, AccountType? account = null) => new()
+            SubscriberCategory? cat = null, decimal mb = 0.02m, bool active = true, AccountType? account = null) => new()
         {
-            // Позапакетні ціни близькі до ринкових: ≈30 грн/ГБ, 1.2 грн/хв, роумінг ≈200 грн/ГБ.
+            // Позапакетні ціни трохи нижчі за ринкові: ≈20 грн/ГБ, 0.8 грн/хв, 0.5 грн/SMS, роумінг ≈150 грн/ГБ.
             Name = name, Description = desc, MonthlyPrice = price, DataMbIncluded = gb * 1024, MinutesIncluded = min,
-            SmsIncluded = sms, ExtraMbPrice = mb, ExtraMinutePrice = 1.2m, ExtraSmsPrice = 1m, RoamingMbPrice = 0.2m,
+            SmsIncluded = sms, ExtraMbPrice = mb, ExtraMinutePrice = 0.8m, ExtraSmsPrice = 0.5m, RoamingMbPrice = 0.15m,
             Focus = focus, TargetCategory = cat, AccountType = account, IsActive = active, Version = 1,
             EffectiveFrom = now.AddDays(-120), CreatedAt = now.AddDays(-120), UpdatedAt = now.AddDays(-120),
         };
