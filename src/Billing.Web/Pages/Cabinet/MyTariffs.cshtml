@@ -1,0 +1,97 @@
+@page
+@model MyTariffsModel
+@{
+    ViewData["Title"] = T["nav.mytariffs"];
+}
+<div class="page-head">
+    <div>
+        <h1>@T["nav.mytariffs"]</h1>
+        <p class="subtitle">@T["cabinet.my.subtitle"]</p>
+    </div>
+    <a class="btn btn-secondary" href="/Cabinet/Tariffs">@T["cabinet.action.changeTariff"]</a>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-head"><h2>@T["cabinet.my.active"]</h2>@if (Model.Active is not null) { <span class="badge badge-success">@T.Enum(Model.Active.Status)</span> }</div>
+        @if (Model.Active is null)
+        {
+            <div class="empty"><strong>@T["cabinet.home.noTariff"]</strong><a href="/Cabinet/Tariffs">@T["cabinet.home.chooseTariff"]</a></div>
+        }
+        else
+        {
+            var a = Model.Active;
+            <h3>@a.TariffName <span class="muted small">v@(a.TariffVersion)</span></h3>
+            <dl class="kv">
+                <dt>@T["cabinet.my.start"]</dt><dd>@Fmt.Date(a.StartAt)</dd>
+                <dt>@T["cabinet.home.periodEnd"]</dt><dd>@Fmt.Date(a.EndAt)</dd>
+                <dt>@T["cabinet.my.price"]</dt><dd>@Fmt.Money(a.Price)</dd>
+            </dl>
+            <form method="post" asp-page-handler="AutoRenew" class="mt">
+                <input type="hidden" name="subscriptionId" value="@a.Id" />
+                <label class="switch"><input type="checkbox" name="enabled" value="true" checked="@a.AutoRenew" data-autosubmit /> @T["cabinet.my.autoRenew"]</label>
+                <p class="small muted mt">@T["cabinet.my.autoRenewHint"]</p>
+                <noscript><button class="btn btn-secondary btn-sm" type="submit">@T["action.save"]</button></noscript>
+            </form>
+            <hr class="divider" />
+            <form method="post" asp-page-handler="FastForward"
+                  data-confirm="@T["cabinet.my.demoConfirm"]" data-confirm-title="@T["cabinet.my.demo"]">
+                <button class="btn btn-ghost btn-sm" type="submit">⏩ @T["cabinet.my.demo"]</button>
+                <span class="badge badge-warning">@T["cabinet.my.demoBadge"]</span>
+            </form>
+        }
+    </div>
+    <div class="card">
+        <div class="card-head"><h2>@T["cabinet.my.scheduled"]</h2></div>
+        @if (Model.Scheduled is null)
+        {
+            <p class="muted mb-0">@T["cabinet.my.noScheduled"]</p>
+        }
+        else
+        {
+            <p>@T["cabinet.home.scheduled", Model.Scheduled.TariffName, Fmt.Date(Model.Scheduled.StartAt)]</p>
+            <form method="post" asp-page-handler="CancelScheduled" data-confirm="@T["cabinet.my.cancelScheduledConfirm"]">
+                <button class="btn btn-secondary btn-sm" type="submit">@T["cabinet.my.cancelScheduled"]</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="card mt">
+    <div class="card-head">
+        <h2>@T["cabinet.my.history"]</h2>
+        <form method="get" class="row">
+            <label class="sr-only" for="from">@T["cabinet.from"]</label>
+            <input id="from" type="date" name="From" value="@Model.From?.ToString("yyyy-MM-dd")" />
+            <label class="sr-only" for="to">@T["cabinet.to"]</label>
+            <input id="to" type="date" name="To" value="@Model.To?.ToString("yyyy-MM-dd")" />
+            <button class="btn btn-secondary btn-sm" type="submit">@T["action.filter"]</button>
+            <a class="btn btn-ghost btn-sm" href="/Cabinet/MyTariffs">@T["action.reset"]</a>
+        </form>
+    </div>
+    @if (Model.History.Count == 0)
+    {
+        <div class="empty"><strong>@T["cabinet.my.noHistory"]</strong></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>@T["cabinet.home.tariff"]</th><th>@T["cabinet.my.version"]</th><th>@T["cabinet.my.start"]</th><th>@T["cabinet.my.end"]</th><th class="num">@T["cabinet.my.price"]</th><th>@T["col.status"]</th></tr></thead>
+                <tbody>
+                @foreach (var s in Model.History)
+                {
+                    <tr>
+                        <td><strong>@s.TariffName</strong></td>
+                        <td>v@(s.TariffVersion)</td>
+                        <td>@Fmt.Date(s.StartAt)</td>
+                        <td>@Fmt.Date(s.EndAt)</td>
+                        <td class="num">@Fmt.Money(s.Price)</td>
+                        <td><span class="badge @MyTariffsModel.Badge(s.Status)">@T.Enum(s.Status)</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

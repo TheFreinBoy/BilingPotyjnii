@@ -1,0 +1,110 @@
+@page
+@model UsageModel
+@{
+    ViewData["Title"] = T["nav.usage"];
+    var l = Model.Limit;
+}
+<div class="page-head">
+    <div>
+        <h1>@T["nav.usage"]</h1>
+        <p class="subtitle">@T["cabinet.usage.subtitle"]</p>
+    </div>
+    <a class="btn btn-secondary" href="/Cabinet/Balance#addons">@T["cabinet.action.addon"]</a>
+</div>
+
+<div class="card">
+    <div class="card-head"><h2>@T["cabinet.usage.packages"]</h2></div>
+    <p class="small muted">@T["cabinet.usage.order"]</p>
+    @if (Model.Packages.Count == 0)
+    {
+        <div class="empty"><strong>@T["cabinet.usage.noPackages"]</strong></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>#</th><th>@T["cabinet.usage.package"]</th><th>@T["col.type"]</th><th>@T["cabinet.usage.source"]</th><th style="width:28%">@T["cabinet.usage.left"]</th><th>@T["cabinet.bonus.expires"]</th></tr></thead>
+                <tbody>
+                @{ var n = 1; }
+                @foreach (var p in Model.Packages)
+                {
+                    var pct = Fmt.Percent(p.Remaining, p.Total);
+                    string Amount(int v) => p.Kind == PackageKind.Data ? Fmt.Data(v) : v.ToString();
+                    <tr>
+                        <td class="muted">@(n++)</td>
+                        <td><strong>@p.Name</strong></td>
+                        <td>@T.Enum(p.Kind)</td>
+                        <td><span class="badge @(p.IsBonusResource ? "badge-warning" : "badge-info")">@T.Enum(p.Source)</span></td>
+                        <td>
+                            <div class="@(pct < 20 ? "meter warn" : "meter")"><span style="width:@pct%"></span></div>
+                            <span class="small">@Amount(p.Remaining) / @Amount(p.Total)</span>
+                        </td>
+                        <td class="nowrap">@Fmt.DateTime(p.ExpiresAt)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="grid-2 mt">
+    <div class="card">
+        <div class="card-head"><h2>@T["cabinet.home.limit"]</h2>@if (l.Enabled) { <span class="badge @(l.Status == LimitStatus.Exceeded ? "badge-danger" : l.Status == LimitStatus.Warning ? "badge-warning" : "badge-success")">@T.Enum(l.Status)</span> }</div>
+        @if (l.Enabled)
+        {
+            <div class="stat-value sm">@l.Percent%</div>
+            <div class="@(l.Status == LimitStatus.Exceeded ? "meter danger" : l.Status == LimitStatus.Warning ? "meter warn" : "meter")"><span style="width:@Math.Min(100, l.Percent)%"></span></div>
+            <p class="small muted">@Fmt.Data(l.UsedMb) / @Fmt.Data(l.LimitMb)</p>
+        }
+        else
+        {
+            <p class="muted">@T["cabinet.home.usedThisMonth", Fmt.Data(l.UsedMb)]</p>
+        }
+        <form method="post" asp-page-handler="Limit" class="row">
+            <label class="label" for="limit">@T["cabinet.usage.limitMb"]</label>
+            <input id="limit" type="number" name="LimitMb" min="0" max="10000000" step="1" value="@Model.LimitMb" style="max-width:160px" />
+            <button class="btn btn-primary" type="submit">@T["action.save"]</button>
+        </form>
+        <p class="small muted mt mb-0">@T["cabinet.usage.limitHint"]</p>
+    </div>
+    <div class="card">
+        <div class="card-head"><h2>@T["cabinet.usage.how"]</h2></div>
+        <ol class="small">
+            <li>@T["cabinet.usage.how1"]</li>
+            <li>@T["cabinet.usage.how2"]</li>
+            <li>@T["cabinet.usage.how3"]</li>
+            <li>@T["cabinet.usage.how4"]</li>
+        </ol>
+    </div>
+</div>
+
+<div class="card mt">
+    <div class="card-head"><h2>@T["cabinet.usage.history"]</h2><span class="small muted">@T["cabinet.usage.last30"]</span></div>
+    @if (Model.History.Count == 0)
+    {
+        <div class="empty">@T["cabinet.usage.noHistory"]</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>@T["col.time"]</th><th>@T["col.type"]</th><th class="num">@T["cabinet.usage.amount"]</th><th class="num">@T["cabinet.usage.fromPackages"]</th><th class="num">@T["cabinet.usage.money"]</th><th>@T["cabinet.usage.source"]</th><th>@T["col.description"]</th></tr></thead>
+                <tbody>
+                @foreach (var u in Model.History)
+                {
+                    <tr>
+                        <td class="nowrap">@Fmt.DateTime(u.OccurredAt)</td>
+                        <td>@T.Enum(u.Kind)</td>
+                        <td class="num">@u.Amount @T[$"cabinet.unit.{u.Kind}"]</td>
+                        <td class="num">@u.FromPackages</td>
+                        <td class="num">@(u.MoneyCharged == 0 ? "—" : Fmt.Money(u.MoneyCharged))</td>
+                        <td><span class="badge">@T.Enum(u.Source)</span></td>
+                        <td class="small muted">@u.Details</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

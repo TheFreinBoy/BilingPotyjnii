@@ -1,0 +1,109 @@
+@page
+@model BonusesModel
+@{
+    ViewData["Title"] = T["nav.bonuses"];
+    var s = Model.Summary;
+}
+<div class="page-head">
+    <div>
+        <h1>@T["nav.bonuses"]</h1>
+        <p class="subtitle">@T["cabinet.bonus.subtitle"]</p>
+    </div>
+</div>
+
+@if (s.ExpiringSoon > 0)
+{
+    <div class="alert alert-warning">@T["cabinet.bonus.expiringSoon", Fmt.Points(s.ExpiringSoon)]</div>
+}
+
+<div class="grid-4">
+    <div class="card highlight">
+        <div class="stat-label">@T["cabinet.bonus.available"]</div>
+        <div class="stat-value">@Fmt.Points(s.Available)</div>
+        <div class="stat-hint">@T["cabinet.bonus.rate"]</div>
+    </div>
+    @foreach (var b in s.ByType)
+    {
+        <div class="card">
+            <div class="stat-label">@T.Enum(b.Type)</div>
+            <div class="stat-value sm">@Fmt.Points(b.Amount)</div>
+            <div class="stat-hint">@(b.NearestExpiry is null ? "—" : T["cabinet.bonus.nearest", Fmt.Date(b.NearestExpiry)])</div>
+        </div>
+    }
+</div>
+
+<div class="card mt">
+    <div class="card-head"><h2>@T["cabinet.bonus.exchange"]</h2><span class="small muted">@T["cabinet.bonus.exchangeHint"]</span></div>
+    <div class="grid-3">
+        @foreach (var o in Model.Offers)
+        {
+            var enough = s.Available >= o.CostPoints;
+            <form method="post" asp-page-handler="Exchange" class="card tariff-card"
+                  data-confirm="@T["cabinet.bonus.exchangeConfirm", Fmt.Points(o.CostPoints), o.Name]" data-confirm-title="@T["cabinet.bonus.exchange"]">
+                <input type="hidden" name="offerId" value="@o.Id" />
+                <h3>@o.Name</h3>
+                <div class="price">@Fmt.Points(o.CostPoints) <small>@T["cabinet.bonus.points"]</small></div>
+                <span class="small muted">@T.Enum(o.PackageKind) · @(o.PackageKind == PackageKind.Data ? Fmt.Data(o.PackageAmount) : o.PackageAmount.ToString()) · @T["cabinet.days", o.ValidDays]</span>
+                <div class="foot">
+                    <button class="btn @(enough ? "btn-primary" : "btn-secondary") btn-block" type="submit">@T["cabinet.bonus.exchangeBtn"]</button>
+                    @if (!enough) { <span class="small muted center">@T["cabinet.bonus.notEnough", Fmt.Points(o.CostPoints - s.Available)]</span> }
+                </div>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="grid-2 mt">
+    <div class="card">
+        <div class="card-head"><h2>@T["cabinet.bonus.active"]</h2></div>
+        @if (s.ActiveEntries.Count == 0)
+        {
+            <div class="empty"><strong>0</strong>@T["cabinet.bonus.none"]</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>@T["col.type"]</th><th>@T["col.description"]</th><th class="num">@T["cabinet.bonus.remaining"]</th><th>@T["cabinet.bonus.expires"]</th></tr></thead>
+                    <tbody>
+                    @foreach (var e in s.ActiveEntries)
+                    {
+                        <tr>
+                            <td><span class="badge badge-primary">@T.Enum(e.Type)</span></td>
+                            <td>@e.Note</td>
+                            <td class="num">@Fmt.Points(e.Remaining) <span class="muted small">/ @Fmt.Points(e.Amount)</span></td>
+                            <td>@Fmt.Date(e.ExpiresAt)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    <div class="card">
+        <div class="card-head"><h2>@T["cabinet.bonus.history"]</h2></div>
+        @if (s.History.Count == 0)
+        {
+            <div class="empty">@T["cabinet.bonus.noHistory"]</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>@T["col.time"]</th><th>@T["col.type"]</th><th>@T["col.description"]</th><th class="num">@T["cabinet.bonus.points"]</th></tr></thead>
+                    <tbody>
+                    @foreach (var m in s.History)
+                    {
+                        <tr>
+                            <td class="nowrap">@Fmt.Date(m.CreatedAt)</td>
+                            <td>@T.Enum(m.Reason)</td>
+                            <td class="small">@m.Description</td>
+                            <td class="num @(m.Delta > 0 ? "pos" : "neg")">@(m.Delta > 0 ? "+" : "−")@Fmt.Points(Math.Abs(m.Delta))</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

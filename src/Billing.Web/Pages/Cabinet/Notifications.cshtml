@@ -1,0 +1,38 @@
+@page
+@model NotificationsModel
+@{
+    ViewData["Title"] = T["nav.notifications"];
+    var unread = Model.Items.Count(n => n.ReadAt is null);
+}
+<div class="page-head">
+    <div>
+        <h1>@T["nav.notifications"]</h1>
+        <p class="subtitle">@T["cabinet.notif.subtitle", unread]</p>
+    </div>
+    @if (unread > 0)
+    {
+        <form method="post" asp-page-handler="ReadAll"><button class="btn btn-secondary" type="submit">@T["cabinet.notif.readAll"]</button></form>
+    }
+</div>
+<div class="card">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty"><strong>@T["cabinet.notif.empty"]</strong></div>
+    }
+    else
+    {
+        <ul class="list">
+            @foreach (var n in Model.Items)
+            {
+                <li class="@(n.ReadAt is null ? "unread" : "")">
+                    @if (n.ReadAt is null) { <span class="dot" aria-label="@T["cabinet.notif.new"]"></span> }
+                    <div>
+                        <strong>@n.Title</strong>
+                        <div>@n.Body</div>
+                        <span class="small muted">@Fmt.DateTime(n.CreatedAt)</span>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>

@@ -1,0 +1,68 @@
+@page
+@model ProfileModel
+@{
+    ViewData["Title"] = T["nav.profile"];
+}
+<div class="page-head">
+    <div>
+        <h1>@T["nav.profile"]</h1>
+        <p class="subtitle">@T["cabinet.profile.subtitle"]</p>
+    </div>
+</div>
+<div class="grid-2">
+    <div class="card">
+        <div class="card-head"><h2>@T["cabinet.profile.contacts"]</h2></div>
+        <form method="post" class="stack">
+            <div class="field">
+                <label for="phone">@T["field.phone"]</label>
+                <input id="phone" value="@Fmt.Phone(Model.Me.Phone)" readonly aria-readonly="true" />
+                <span class="hint">@T["cabinet.profile.phoneHint"]</span>
+            </div>
+            <div class="field">
+                <label for="name">@T["field.name"]</label>
+                <input id="name" name="Name" value="@Model.Name" maxlength="100" required />
+            </div>
+            <div class="field">
+                <label for="email">@T["field.email"]</label>
+                <input id="email" type="email" name="Email" value="@Model.Email" maxlength="254" />
+            </div>
+            <div class="field">
+                <label for="lang">@T["field.language"]</label>
+                <select id="lang" name="Language">
+                    <option value="uk" selected="@(Model.Language == "uk")">Українська</option>
+                    <option value="en" selected="@(Model.Language == "en")">English</option>
+                </select>
+                <span class="hint">@T["cabinet.profile.langHint"]</span>
+            </div>
+            <button class="btn btn-primary" type="submit">@T["action.save"]</button>
+        </form>
+    </div>
+    <div class="stack">
+        <div class="card">
+            <div class="card-head"><h2>@T["cabinet.profile.account"]</h2></div>
+            <dl class="kv">
+                <dt>@T["cabinet.profile.category"]</dt><dd>@T.Enum(Model.Me.Category)</dd>
+                <dt>@T["field.birthDate"]</dt><dd>@(Model.Me.BirthDate?.ToString("dd.MM.yyyy") ?? "—")</dd>
+                <dt>@T["cabinet.profile.since"]</dt><dd>@Fmt.Date(Model.Me.CreatedAt)</dd>
+                <dt>@T["cabinet.profile.lastLogin"]</dt><dd>@Fmt.DateTime(Model.Me.LastLoginAt)</dd>
+            </dl>
+            <p class="small muted mt mb-0">@T["cabinet.profile.categoryHint"]</p>
+        </div>
+        <div class="card">
+            <div class="card-head"><h2>@T["cabinet.profile.password"]</h2></div>
+            <form method="post" asp-page-handler="Password" class="stack">
+                <div class="field">
+                    <label for="cur">@T["cabinet.profile.currentPassword"]</label>
+                    <input id="cur" type="password" name="CurrentPassword" autocomplete="current-password" required />
+                </div>
+                <div class="field">
+                    <label for="new">@T["field.newPassword"]</label>
+                    <input id="new" type="password" name="NewPassword" autocomplete="new-password" minlength="8" required />
+                    <span class="hint">@T["auth.passwordHint"]</span>
+                </div>
+                <button class="btn btn-secondary" type="submit">@T["cabinet.profile.changePassword"]</button>
+                <p class="small muted mb-0">@T["cabinet.profile.passwordNote"]</p>
+            </form>
+        </div>
+    </div>
+</div>

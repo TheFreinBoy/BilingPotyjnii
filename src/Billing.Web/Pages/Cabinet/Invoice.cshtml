@@ -1,0 +1,135 @@
+@page
+@model InvoiceModel
+@{
+    var i = Model.Invoice;
+    ViewData["Title"] = T["cabinet.invoice.title", i.Number];
+    var last = Model.LastAttempt;
+    var apiUrl = $"{ViewContext.HttpContext.Request.Scheme}://{ViewContext.HttpContext.Request.Host}/api/payments/terminal/confirm";
+}
+<div class="page-head">
+    <div>
+        <h1>@T["cabinet.invoice.title", i.Number]</h1>
+        <p class="subtitle">@i.Description</p>
+    </div>
+    <a class="btn btn-secondary" href="/Cabinet/Balance">@T["action.back"]</a>
+</div>
+
+@if (i.Status == InvoiceStatus.Paid)
+{
+    <div class="alert alert-success" role="status">@T["cabinet.invoice.paidMsg", Fmt.DateTime(i.PaidAt)] <a class="btn btn-sm btn-secondary" href="/receipt/@i.PublicToken">@T["cabinet.invoice.receipt"]</a></div>
+}
+else if (i.Status == InvoiceStatus.Pending && last?.Status == AttemptStatus.Failed)
+{
+    <div class="alert alert-error" role="alert">
+        <div><strong>@T["cabinet.invoice.failed"]</strong><br />@last.Error</div>
+        <form method="post" asp-page-handler="Gateway" class="inline" style="margin-left:auto">
+            <input type="hidden" name="channel" value="@last.Channel" />
+            <button class="btn btn-sm btn-danger" type="submit">@T["cabinet.invoice.retry"]</button>
+        </form>
+    </div>
+}
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-head"><h2>@T["cabinet.invoice.details"]</h2><span class="badge @Model.StatusBadge">@T.Enum(i.Status)</span></div>
+        <dl class="kv">
+            <dt>@T["col.number"]</dt><dd class="mono">@i.Number</dd>
+            <dt>@T["col.type"]</dt><dd>@T.Enum(i.Purpose)</dd>
+            <dt>@T["col.amount"]</dt><dd><strong>@Fmt.Money(i.Amount)</strong></dd>
+            @if (i.Subscription is not null) { <dt>@T["cabinet.home.tariff"]</dt><dd>@i.Subscription.TariffName (v@(i.Subscription.TariffVersion))</dd> }
+            <dt>@T["col.created"]</dt><dd>@Fmt.DateTime(i.CreatedAt)</dd>
+            <dt>@T["col.paidAt"]</dt><dd>@Fmt.DateTime(i.PaidAt)</dd>
+            <dt>@T["col.channel"]</dt><dd>@(i.Channel is null ? "—" : T.Enum(i.Channel.Value))</dd>
+            <dt>@T["cabinet.invoice.idemKey"]</dt><dd class="mono small">@i.IdemKey</dd>
+        </dl>
+    </div>
+
+    @if (i.Status == InvoiceStatus.Pending)
+    {
+        <div class="card">
+            <div class="card-head"><h2>@T["cabinet.invoice.payTitle"]</h2></div>
+            @if (i.TerminalCode is not null)
+            {
+                <p>@T["cabinet.invoice.terminalText"]</p>
+                <div class="row mb">
+                    <span class="stat-value mono">@i.TerminalCode</span>
+                    <button type="button" class="btn btn-secondary btn-sm" data-copy="@i.TerminalCode" data-copied="✓">@T["cabinet.invoice.copy"]</button>
+                </div>
+                <p class="small muted">@T["cabinet.invoice.terminalApi"]</p>
+                <pre class="mono small" style="white-space:pre-wrap;background:var(--surface-2);padding:.75rem;border-radius:9px">curl -X POST @apiUrl \
+  -H "Content-Type: application/json" -H "X-Api-Key: &lt;api-key&gt;" \
+  -d "{\"code\":\"@i.TerminalCode\",\"amount\":@i.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),\"externalId\":\"TERM-0001\"}"</pre>
+            }
+            else
+            {
+                @if (Model.Split is not null)
+                {
+                    <div class="mb">
+                        <h3>@T["cabinet.invoice.fromBalanceTitle"]</h3>
+                        <dl class="kv small">
+                            <dt>@T["cabinet.balance.fromBonus"]</dt><dd>@Fmt.Points(Model.Split.FromBonus)</dd>
+                            <dt>@T["cabinet.balance.fromMain"]</dt><dd>@Fmt.Money(Model.Split.FromMain)</dd>
+                            @if (!Model.Split.Success) { <dt>@T["cabinet.invoice.shortage"]</dt><dd class="neg">@Fmt.Money(Model.Split.Shortage)</dd> }
+                        </dl>
+                        @if (Model.Split.Success)
+                        {
+                            <form method="post" asp-page-handler="Balance" class="mt"
+                                  data-confirm="@T["cabinet.invoice.balanceConfirm", Fmt.Points(Model.Split.FromBonus), Fmt.Money(Model.Split.FromMain), i.Description]" data-confirm-title="@T["cabinet.invoice.payTitle"]">
+                                <button class="btn btn-primary btn-block" type="submit">@T["cabinet.invoice.payBalance"]</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <p class="small muted">@T["cabinet.invoice.notEnough"] <a href="/Cabinet/Balance#topup">@T["cabinet.action.topup"]</a></p>
+                        }
+                    </div>
+                    <hr class="divider" />
+                }
+                <p class="small muted">@T["cabinet.invoice.gatewayHint"]</p>
+                <div class="stack">
+                    @foreach (var c in InvoiceModel.GatewayChannels)
+                    {
+                        <form method="post" asp-page-handler="Gateway"
+                              data-confirm="@T["cabinet.invoice.gatewayConfirm", Fmt.Money(i.Amount), T.Enum(c)]" data-confirm-title="@T["cabinet.invoice.payTitle"]">
+                            <input type="hidden" name="channel" value="@c" />
+                            <button class="btn @(c == PaymentChannel.Card ? "btn-primary" : "btn-secondary") btn-block" type="submit">@T["cabinet.invoice.payWith", T.Enum(c)]</button>
+                        </form>
+                    }
+                </div>
+            }
+            <hr class="divider" />
+            <form method="post" asp-page-handler="Cancel" data-confirm="@T["cabinet.invoice.cancelConfirm"]" data-confirm-danger>
+                <button class="btn btn-ghost btn-sm" type="submit">@T["cabinet.invoice.cancel"]</button>
+            </form>
+        </div>
+    }
+</div>
+
+<div class="card mt">
+    <div class="card-head"><h2>@T["cabinet.invoice.attempts"]</h2></div>
+    @if (Model.Attempts.Count == 0)
+    {
+        <p class="muted mb-0">@T["cabinet.invoice.noAttempts"]</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>#</th><th>@T["col.time"]</th><th>@T["col.channel"]</th><th>@T["col.status"]</th><th>@T["cabinet.invoice.providerTx"]</th><th>@T["cabinet.invoice.error"]</th></tr></thead>
+                <tbody>
+                @foreach (var a in Model.Attempts)
+                {
+                    <tr>
+                        <td>@a.Id</td>
+                        <td>@Fmt.DateTime(a.CompletedAt ?? a.CreatedAt)</td>
+                        <td>@T.Enum(a.Channel)</td>
+                        <td><span class="badge @(a.Status == AttemptStatus.Succeeded ? "badge-success" : a.Status == AttemptStatus.Failed ? "badge-danger" : "badge-warning")">@T.Enum(a.Status)</span></td>
+                        <td class="mono small">@(a.ProviderTxId ?? "—")</td>
+                        <td class="small">@(a.Error ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

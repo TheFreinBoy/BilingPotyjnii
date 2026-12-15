@@ -1,0 +1,103 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = T["cabinet.home.title"];
+    var o = Model.O;
+}
+<div class="page-head">
+    <div>
+        <h1>@T["cabinet.home.hello", o.User.Name]</h1>
+        <p class="subtitle">@Fmt.Phone(o.User.Phone) · @T.Enum(o.User.Category)</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-primary" href="/Cabinet/Balance#topup">@T["cabinet.action.topup"]</a>
+        <a class="btn btn-secondary" href="/Cabinet/Tariffs">@T["cabinet.action.changeTariff"]</a>
+        <a class="btn btn-secondary" href="/Cabinet/Balance#addons">@T["cabinet.action.addon"]</a>
+    </div>
+</div>
+
+@if (o.PendingInvoices > 0)
+{
+    <div class="alert alert-warning" role="status">@T["cabinet.home.pendingInvoices", o.PendingInvoices] <a class="btn btn-sm btn-secondary" href="/Cabinet/Balance#invoices">@T["cabinet.home.openInvoices"]</a></div>
+}
+@if (o.Scheduled is not null)
+{
+    <div class="alert alert-info">@T["cabinet.home.scheduled", o.Scheduled.TariffName, Fmt.Date(o.Scheduled.StartAt)]</div>
+}
+@if (o.Limit.Enabled && o.Limit.Status != LimitStatus.Normal)
+{
+    <div class="alert @(o.Limit.Status == LimitStatus.Exceeded ? "alert-error" : "alert-warning")">@T.Enum(o.Limit.Status): @T["cabinet.home.limitUsed", o.Limit.Percent, Fmt.Data(o.Limit.UsedMb), Fmt.Data(o.Limit.LimitMb)]</div>
+}
+
+<div class="grid-3">
+    <div class="card highlight">
+        <div class="stat-label">@T["cabinet.home.balance"]</div>
+        <div class="stat-value">@Fmt.Money(o.User.Balance)</div>
+        <div class="stat-hint">@T["cabinet.home.bonus"]: <strong>@Fmt.Points(o.BonusBalance)</strong></div>
+        <div class="row mt">
+            <a class="btn btn-secondary btn-sm" href="/Cabinet/Balance#topup">@T["cabinet.action.topup"]</a>
+            <a class="btn btn-secondary btn-sm" href="/Cabinet/Bonuses">@T["nav.bonuses"]</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="stat-label">@T["cabinet.home.tariff"]</div>
+        @if (o.Active is null)
+        {
+            <div class="stat-value sm">@T["cabinet.home.noTariff"]</div>
+            <p class="muted">@T["cabinet.home.noTariffHint"]</p>
+            <a class="btn btn-primary btn-sm" href="/Cabinet/Tariffs">@T["cabinet.home.chooseTariff"]</a>
+        }
+        else
+        {
+            <div class="stat-value sm">@o.Active.TariffName</div>
+            <dl class="kv small">
+                <dt>@T["cabinet.home.periodEnd"]</dt><dd>@Fmt.Date(o.Active.EndAt)</dd>
+                <dt>@T["cabinet.home.nextCharge"]</dt>
+                <dd>@(o.Active.AutoRenew ? $"{Fmt.Date(o.Active.EndAt)} · {Fmt.Money(o.Active.Tariff?.MonthlyPrice ?? o.Active.Price)}" : T["cabinet.home.autoRenewOff"])</dd>
+            </dl>
+            <a class="btn btn-ghost btn-sm mt" href="/Cabinet/MyTariffs">@T["nav.mytariffs"] →</a>
+        }
+    </div>
+    <div class="card">
+        <div class="stat-label">@T["cabinet.home.limit"]</div>
+        @if (o.Limit.Enabled)
+        {
+            <div class="stat-value sm">@o.Limit.Percent%</div>
+            <div class="@(o.Limit.Status == LimitStatus.Exceeded ? "meter danger" : o.Limit.Status == LimitStatus.Warning ? "meter warn" : "meter")"><span style="width:@Math.Min(100, o.Limit.Percent)%"></span></div>
+            <div class="stat-hint">@Fmt.Data(o.Limit.UsedMb) / @Fmt.Data(o.Limit.LimitMb) · @T.Enum(o.Limit.Status)</div>
+        }
+        else
+        {
+            <div class="stat-value sm">@T["cabinet.home.noLimit"]</div>
+            <div class="stat-hint">@T["cabinet.home.usedThisMonth", Fmt.Data(o.Limit.UsedMb)]</div>
+        }
+        <a class="btn btn-ghost btn-sm mt" href="/Cabinet/Usage">@T["cabinet.home.manageLimit"] →</a>
+    </div>
+</div>
+
+<div class="card mt">
+    <div class="card-head"><h2>@T["cabinet.home.remaining"]</h2><a class="btn btn-ghost btn-sm" href="/Cabinet/Usage">@T["nav.usage"] →</a></div>
+    <div class="grid-3">
+        <div class="resource">
+            <div class="row"><span class="muted">@T["enum.PackageKind.Data"]</span><strong>@Fmt.Data(o.Remaining.DataMb)</strong></div>
+            <div class="@IndexModel.MeterClass(o.Remaining.DataMb, Model.DataTotal)"><span style="width:@Fmt.Percent(o.Remaining.DataMb, Model.DataTotal)%"></span></div>
+            <span class="small muted">@T["cabinet.home.of", Fmt.Data(Model.DataTotal)]</span>
+        </div>
+        <div class="resource">
+            <div class="row"><span class="muted">@T["enum.PackageKind.Voice"]</span><strong>@o.Remaining.Minutes @T["cabinet.unit.min"]</strong></div>
+            <div class="@IndexModel.MeterClass(o.Remaining.Minutes, Model.MinutesTotal)"><span style="width:@Fmt.Percent(o.Remaining.Minutes, Model.MinutesTotal)%"></span></div>
+            <span class="small muted">@T["cabinet.home.of", $"{Model.MinutesTotal} {T["cabinet.unit.min"]}"]</span>
+        </div>
+        <div class="resource">
+            <div class="row"><span class="muted">@T["enum.PackageKind.Sms"]</span><strong>@o.Remaining.Sms</strong></div>
+            <div class="@IndexModel.MeterClass(o.Remaining.Sms, Model.SmsTotal)"><span style="width:@Fmt.Percent(o.Remaining.Sms, Model.SmsTotal)%"></span></div>
+            <span class="small muted">@T["cabinet.home.of", Model.SmsTotal]</span>
+        </div>
+    </div>
+</div>
+
+<div class="grid-3 mt">
+    <a class="card" href="/Cabinet/Recommendations"><h3>@T["nav.recommendations"]</h3><p class="muted mb-0">@T["cabinet.home.tile.reco"]</p></a>
+    <a class="card" href="/Cabinet/Notifications"><h3>@T["nav.notifications"] @if (o.UnreadNotifications > 0) { <span class="badge badge-danger">@o.UnreadNotifications</span> }</h3><p class="muted mb-0">@T["cabinet.home.tile.notif"]</p></a>
+    <a class="card" href="/Cabinet/Tickets"><h3>@T["nav.tickets"]</h3><p class="muted mb-0">@T["cabinet.home.tile.tickets"]</p></a>
+</div>

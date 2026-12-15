@@ -1,0 +1,76 @@
+using Billing.Core.Accounts;
+using Billing.Core.Billing;
+using Billing.Core.Common;
+using Billing.Core.Payments;
+using Billing.Web.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Billing.Web.Pages.Cabinet;
+
+/// <summary>Баланс, поповнення (картка, гаманці, термінал, промокод), докупка пакетів, історія операцій (Spec #10, US3).</summary>
+public class BalanceModel(PaymentService payments, BillingService billing, ProfileService profiles) : AppPage
+{
+    public static readonly PaymentChannel[] TopUpChannels =
+        [PaymentChannel.Card, PaymentChannel.GooglePay, PaymentChannel.ApplePay, PaymentChannel.Crypto, PaymentChannel.Terminal];
+
+    [BindProperty(SupportsGet = true)] public DateOnly? From { get; set; }
+    [BindProperty(SupportsGet = true)] public DateOnly? To { get; set; }
+
+    [BindProperty] public string? Amount { get; set; }
+    [BindProperty] public PaymentChannel Channel { get; set; } = PaymentChannel.Card;
+    [BindProperty] public string IdemKey { get; set; } = "";
+    [BindProperty] public string? PromoCode { get; set; }
+
+    public User Me { get; private set; } = null!;
+    public decimal Bonus { get; private set; }
+    public List<Invoice> Pending { get; private set; } = [];
+    public List<FinancialTransaction> Transactions { get; private set; } = [];
+    public List<AddonOffer> Addons { get; private set; } = [];
+
+    private async Task LoadAsync()
+    {
+        Me = await profiles.GetAsync(UserId);
+        Bonus = (await billing.OverviewAsync(UserId)).BonusBalance;
+        Pending = (await payments.InvoicesAsync(UserId)).Where(i => i.Status == InvoiceStatus.Pending).ToList();
+        DateTime? from = From is null ? null : DateTime.SpecifyKind(From.Value.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+        DateTime? to = To is null ? null : DateTime.SpecifyKind(To.Value.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+        Transactions = await payments.TransactionsAsync(UserId, from, to);
+        Addons = await billing.AddonOffersAsync();
+        if (string.IsNullOrEmpty(IdemKey)) IdemKey = NewIdemKey();
+    }
+
+    public async Task OnGetAsync() => await LoadAsync();
+
+    public Task<IActionResult> OnPostTopUpAsync() => Run(async () =>
+    {
+        var amount = Money.Parse(Amount);
+        var invoice = await payments.CreateTopUpInvoiceAsync(UserId, amount, Channel, IdemKey);
+        if (invoice.Status != InvoiceStatus.Pending || Channel == PaymentChannel.Terminal)
+            return Redirect($"/Cabinet/Invoice?id={invoice.Id}");
+        var session = await payments.StartGatewayPaymentAsync(invoice.Id, UserId, Channel);
+        return Redirect(session.RedirectUrl);
+    }, LoadAsync);
+
+    public Task<IActionResult> OnPostPromoAsync() => Run(async () =>
+    {
+        var tx = await payments.RedeemPromoAsync(UserId, PromoCode ?? "");
+        Flash(T["cabinet.balance.promoDone", Fmt.Money(tx.Amount)]);
+        return RedirectToPage();
+    }, LoadAsync);
+
+    public Task<IActionResult> OnPostAddonAsync(int offerId) => Run(async () =>
+    {
+        var (package, tx) = await billing.PurchaseAddonAsync(UserId, offerId);
+        Flash(T["cabinet.balance.addonDone", package.Name, Fmt.Points(tx.BonusAmount), Fmt.Money(tx.MoneyAmount)]);
+        return RedirectToPage();
+    }, LoadAsync);
+
+    public static string TxBadge(FinancialTransaction t) => t.Status == TransactionStatus.Refunded ? "badge-muted"
+        : t.Type switch
+        {
+            TransactionType.TopUp => "badge-success",
+            TransactionType.Refund => "badge-warning",
+            TransactionType.Charge => "badge-info",
+            _ => "badge-primary",
+        };
+}

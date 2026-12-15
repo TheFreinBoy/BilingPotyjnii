@@ -1,0 +1,50 @@
+@page
+@model TicketModel
+@{
+    var t = Model.Ticket;
+    ViewData["Title"] = $"№{t.Id}";
+}
+<div class="page-head">
+    <div>
+        <h1>№@t.Id · @t.Subject</h1>
+        <p class="subtitle">@T.Enum(t.Type) · @Fmt.DateTime(t.CreatedAt)</p>
+    </div>
+    <div class="actions">
+        <span class="badge @TicketsModel.Badge(t.Status)">@T.Enum(t.Status)</span>
+        <a class="btn btn-secondary" href="/Cabinet/Tickets">@T["action.back"]</a>
+    </div>
+</div>
+<div class="grid-2">
+    <div class="card">
+        <div class="card-head"><h2>@T["col.description"]</h2></div>
+        <p style="white-space:pre-line">@t.Description</p>
+        @if (t.Resolution is not null)
+        {
+            <div class="alert alert-success"><div><strong>@T["cabinet.ticket.resolution"]</strong><br />@t.Resolution</div></div>
+        }
+    </div>
+    <div class="card">
+        <div class="card-head"><h2>@T["cabinet.ticket.conversation"]</h2></div>
+        @if (t.Comments.Count == 0)
+        {
+            <p class="muted">@T["cabinet.ticket.noComments"]</p>
+        }
+        else
+        {
+            <ul class="timeline">
+                @foreach (var c in t.Comments)
+                {
+                    <li><strong>@c.AuthorName</strong> <span class="small muted">@Fmt.DateTime(c.CreatedAt)</span><div style="white-space:pre-line">@c.Text</div></li>
+                }
+            </ul>
+        }
+        <form method="post" class="stack mt">
+            <div class="field">
+                <label for="text">@T["cabinet.ticket.reply"]</label>
+                <textarea id="text" name="Text" maxlength="4000" required></textarea>
+            </div>
+            <button class="btn btn-primary" type="submit">@T["cabinet.ticket.send"]</button>
+            @if (t.IsClosed) { <p class="small muted mb-0">@T["cabinet.ticket.reopenHint"]</p> }
+        </form>
+    </div>
+</div>

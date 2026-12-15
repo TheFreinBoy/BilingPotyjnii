@@ -1,0 +1,69 @@
+@page
+@model TicketsModel
+@{
+    ViewData["Title"] = T["nav.tickets"];
+}
+<div class="page-head">
+    <div>
+        <h1>@T["nav.tickets"]</h1>
+        <p class="subtitle">@T["cabinet.tickets.subtitle"]</p>
+    </div>
+</div>
+<div class="grid-2">
+    <div class="card">
+        <div class="card-head"><h2>@T["cabinet.tickets.new"]</h2></div>
+        <form method="get" class="row mb">
+            <label class="label" for="type-pick">@T["col.type"]</label>
+            <select id="type-pick" name="Type" data-autosubmit>
+                @foreach (var t in Enum.GetValues<TicketType>())
+                {
+                    <option value="@t" selected="@(t == Model.Type)">@T.Enum(t)</option>
+                }
+            </select>
+            <noscript><button class="btn btn-secondary btn-sm" type="submit">@T["action.filter"]</button></noscript>
+        </form>
+        <div class="alert alert-info">
+            <div>
+                <strong>@T["cabinet.tickets.faq"]</strong>
+                @foreach (var f in Model.Faq)
+                {
+                    <details class="mt"><summary>@f.Question</summary><p class="small mb-0">@f.Answer</p></details>
+                }
+            </div>
+        </div>
+        <form method="post" class="stack">
+            <input type="hidden" name="Type" value="@Model.Type" />
+            <div class="field">
+                <label for="subject">@T["cabinet.tickets.subject"]</label>
+                <input id="subject" name="Subject" value="@Model.Subject" maxlength="150" required />
+            </div>
+            <div class="field">
+                <label for="desc">@T["col.description"]</label>
+                <textarea id="desc" name="Description" maxlength="4000" required>@Model.Description</textarea>
+            </div>
+            <button class="btn btn-primary" type="submit">@T["cabinet.tickets.submit"]</button>
+        </form>
+    </div>
+    <div class="card">
+        <div class="card-head"><h2>@T["cabinet.tickets.mine"]</h2></div>
+        @if (Model.Items.Count == 0)
+        {
+            <div class="empty">@T["cabinet.tickets.none"]</div>
+        }
+        else
+        {
+            <ul class="list">
+                @foreach (var t in Model.Items)
+                {
+                    <li>
+                        <div style="flex:1">
+                            <a href="/Cabinet/Ticket?id=@t.Id"><strong>№@t.Id · @t.Subject</strong></a>
+                            <div class="small muted">@T.Enum(t.Type) · @Fmt.DateTime(t.UpdatedAt)</div>
+                        </div>
+                        <span class="badge @TicketsModel.Badge(t.Status)">@T.Enum(t.Status)</span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>

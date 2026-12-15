@@ -1,0 +1,75 @@
+@page
+@model RecommendationsModel
+@{
+    ViewData["Title"] = T["nav.recommendations"];
+    var p = Model.Profile;
+}
+<div class="page-head">
+    <div>
+        <h1>@T["nav.recommendations"]</h1>
+        <p class="subtitle">@T["cabinet.reco.subtitle"]</p>
+    </div>
+</div>
+
+<div class="grid-3">
+    <form class="card" data-simulator="/api/recommendations/simulate" data-target="#sim-results" data-current-label="@T["cabinet.tariffs.current"]" onsubmit="return false">
+        <div class="card-head"><h2>@T["cabinet.reco.simulator"]</h2></div>
+        <p class="small muted">@T["cabinet.reco.profileHint"]</p>
+        <div class="stack">
+            <div class="field">
+                <div class="row"><label for="s-data">@T["enum.UsageKind.Data"]</label><span class="spacer"></span><strong data-show="DataMb" data-unit="gb" data-label="@T["cabinet.unit.gb"]"></strong></div>
+                <input id="s-data" type="range" name="DataMb" min="0" max="102400" step="512" value="@p.DataMb" />
+            </div>
+            <div class="field">
+                <div class="row"><label for="s-min">@T["enum.UsageKind.Voice"]</label><span class="spacer"></span><strong data-show="Minutes" data-label="@T["cabinet.unit.min"]"></strong></div>
+                <input id="s-min" type="range" name="Minutes" min="0" max="3000" step="10" value="@p.Minutes" />
+            </div>
+            <div class="field">
+                <div class="row"><label for="s-sms">SMS</label><span class="spacer"></span><strong data-show="Sms" data-label="SMS"></strong></div>
+                <input id="s-sms" type="range" name="Sms" min="0" max="1000" step="10" value="@p.Sms" />
+            </div>
+            <div class="field">
+                <div class="row"><label for="s-roam">@T["enum.UsageKind.RoamingData"]</label><span class="spacer"></span><strong data-show="RoamingMb" data-label="@T["cabinet.unit.mb"]"></strong></div>
+                <input id="s-roam" type="range" name="RoamingMb" min="0" max="5000" step="50" value="@p.RoamingMb" />
+            </div>
+        </div>
+        <p class="small muted mt mb-0">@T["cabinet.reco.live"]</p>
+    </form>
+
+    <div class="span-2">
+        <div class="grid-3" id="sim-results" aria-live="polite">
+            @{ var rank = 1; }
+            @foreach (var r in Model.Items)
+            {
+                <div class="card tariff-card">
+                    <div class="row"><span class="badge badge-primary">#@(rank++)</span><span class="spacer"></span>
+                        @if (r.IsCurrent) { <span class="badge badge-primary">@T["cabinet.tariffs.current"]</span> }
+                        else if (r.Savings > 0) { <span class="badge badge-success">−@Fmt.Money(r.Savings.Value)</span> }
+                    </div>
+                    <h3 class="mb-0">@r.Tariff.Name</h3>
+                    <div class="price">@Fmt.Money(r.Cost.Total) <small>@T["cabinet.reco.perMonth"]</small></div>
+                    <dl class="kv small">
+                        <dt>@T["cabinet.reco.subscription"]</dt><dd>@Fmt.Money(r.Cost.Subscription)</dd>
+                        <dt>@T["cabinet.reco.extra"]</dt><dd>@Fmt.Money(r.Cost.ExtraData + r.Cost.ExtraVoice + r.Cost.ExtraSms + r.Cost.Roaming)</dd>
+                    </dl>
+                    <p class="small muted mb-0">@r.Reason</p>
+                    @if (!r.IsCurrent) { <div class="foot"><a class="btn btn-secondary btn-block" href="/Cabinet/Tariffs?highlight=@r.Tariff.Id#t@(r.Tariff.Id)">@T["cabinet.reco.choose"]</a></div> }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<template id="sim-card">
+    <div class="card tariff-card">
+        <div class="row"><span class="badge badge-primary" data-f="rank"></span><span class="spacer"></span><span data-f="saving"></span></div>
+        <h3 class="mb-0" data-f="name"></h3>
+        <div class="price"><span data-f="total"></span> <small>@T["cabinet.reco.perMonth"]</small></div>
+        <dl class="kv small">
+            <dt>@T["cabinet.reco.subscription"]</dt><dd data-f="sub"></dd>
+            <dt>@T["cabinet.reco.extra"]</dt><dd data-f="extra"></dd>
+        </dl>
+        <p class="small muted mb-0" data-f="reason"></p>
+        <div class="foot"><a class="btn btn-secondary btn-block" data-f="link" href="/Cabinet/Tariffs?highlight=__id__">@T["cabinet.reco.choose"]</a></div>
+    </div>
+</template>

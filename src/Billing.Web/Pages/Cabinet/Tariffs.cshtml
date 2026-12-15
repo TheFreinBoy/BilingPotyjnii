@@ -1,0 +1,79 @@
+@page
+@model TariffsModel
+@{
+    ViewData["Title"] = T["nav.tariffs"];
+    var filters = Enum.GetValues<CatalogFilter>();
+}
+<div class="page-head">
+    <div>
+        <h1>@T["nav.tariffs"]</h1>
+        <p class="subtitle">@T["cabinet.tariffs.subtitle", T.Enum(Model.Me.Category)]</p>
+    </div>
+    <a class="btn btn-secondary" href="/Cabinet/Recommendations">@T["nav.recommendations"]</a>
+</div>
+
+<nav class="chips mb" aria-label="@T["cabinet.tariffs.filter"]">
+    @foreach (var f in filters)
+    {
+        <a class="chip @(f == Model.Filter ? "active" : "")" href="?filter=@f" aria-current="@(f == Model.Filter ? "true" : null)">@T.Enum(f)</a>
+    }
+</nav>
+
+@if (Model.Scheduled is not null)
+{
+    <div class="alert alert-info">@T["cabinet.home.scheduled", Model.Scheduled.TariffName, Fmt.Date(Model.Scheduled.StartAt)]</div>
+}
+
+@if (Model.Items.Count == 0)
+{
+    <div class="card empty"><strong>@T["cabinet.tariffs.empty"]</strong><a href="?filter=All">@T["cabinet.tariffs.showAll"]</a></div>
+}
+<div class="grid-3">
+    @foreach (var t in Model.Items)
+    {
+        var isCurrent = Model.Active?.TariffId == t.Id;
+        <div class="card tariff-card @(isCurrent ? "current" : "") @(Model.Highlight == t.Id ? "current" : "")" id="t@(t.Id)">
+            <div class="row">
+                <h2 class="mb-0">@t.Name</h2>
+                <span class="spacer"></span>
+                @if (isCurrent) { <span class="badge badge-success ribbon">@T["cabinet.tariffs.current"]</span> }
+                else if (t.TargetCategory is not null) { <span class="badge badge-primary">@T.Enum(t.TargetCategory.Value)</span> }
+            </div>
+            <div class="price">@Fmt.Money(t.MonthlyPrice) <small>@T["cabinet.tariffs.perPeriod"]</small></div>
+            <p class="muted mb-0">@t.Description</p>
+            <ul>
+                <li>@Fmt.Data(t.DataMbIncluded) @T["cabinet.tariffs.internet"]</li>
+                <li>@t.MinutesIncluded @T["cabinet.unit.min"]</li>
+                <li>@t.SmsIncluded SMS</li>
+                <li class="small muted">@(t.ExtraMbPrice > 0 ? T["cabinet.tariffs.extraMb", t.ExtraMbPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)] : T["cabinet.tariffs.noExtra"])</li>
+            </ul>
+            <div class="foot">
+                @if (isCurrent)
+                {
+                    <a class="btn btn-secondary btn-block" href="/Cabinet/MyTariffs">@T["nav.mytariffs"]</a>
+                }
+                else if (Model.Active is null)
+                {
+                    <form method="post" asp-page-handler="Connect"
+                          data-confirm="@T["cabinet.tariffs.connectConfirm", t.Name, Fmt.Money(t.MonthlyPrice)]" data-confirm-title="@T["cabinet.tariffs.connect"]">
+                        <input type="hidden" name="tariffId" value="@t.Id" />
+                        <input type="hidden" name="idemKey" value="@AppPage.NewIdemKey()" />
+                        <input type="hidden" name="mode" value="Immediately" />
+                        <button class="btn btn-primary btn-block" type="submit">@T["cabinet.tariffs.connect"]</button>
+                    </form>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Connect" class="stack" style="gap:.5rem">
+                        <input type="hidden" name="tariffId" value="@t.Id" />
+                        <input type="hidden" name="idemKey" value="@AppPage.NewIdemKey()" />
+                        <button class="btn btn-primary btn-block" type="submit" name="mode" value="Immediately"
+                                data-confirm="@T["cabinet.tariffs.switchNowConfirm", Model.Active.TariffName, t.Name, Fmt.Money(t.MonthlyPrice)]" data-confirm-title="@T["cabinet.tariffs.switch"]">@T["cabinet.tariffs.switchNow"]</button>
+                        <button class="btn btn-secondary btn-block" type="submit" name="mode" value="NextPeriod"
+                                data-confirm="@T["cabinet.tariffs.switchNextConfirm", t.Name, Fmt.Date(Model.Active.EndAt), Fmt.Money(t.MonthlyPrice)]" data-confirm-title="@T["cabinet.tariffs.switch"]">@T["cabinet.tariffs.switchNext"]</button>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+</div>

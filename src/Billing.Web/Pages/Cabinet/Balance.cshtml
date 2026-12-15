@@ -1,0 +1,137 @@
+@page
+@model BalanceModel
+@{
+    ViewData["Title"] = T["nav.balance"];
+}
+<div class="page-head">
+    <div>
+        <h1>@T["nav.balance"]</h1>
+        <p class="subtitle">@T["cabinet.balance.subtitle"]</p>
+    </div>
+</div>
+
+<div class="grid-3">
+    <div class="card highlight">
+        <div class="stat-label">@T["cabinet.home.balance"]</div>
+        <div class="stat-value">@Fmt.Money(Model.Me.Balance)</div>
+        <div class="stat-hint">@T["cabinet.home.bonus"]: <strong>@Fmt.Points(Model.Bonus)</strong></div>
+    </div>
+    <div class="card span-2" id="topup">
+        <div class="card-head"><h2>@T["cabinet.balance.topup"]</h2></div>
+        <form method="post" asp-page-handler="TopUp" class="form-grid">
+            <input type="hidden" name="IdemKey" value="@Model.IdemKey" />
+            <div class="field">
+                <label for="amount">@T["cabinet.balance.amount"]</label>
+                <input id="amount" name="Amount" inputmode="decimal" value="@Model.Amount" placeholder="100" required />
+                <span class="hint">@T["cabinet.balance.amountHint"]</span>
+            </div>
+            <div class="field">
+                <label for="channel">@T["col.channel"]</label>
+                <select id="channel" name="Channel">
+                    @foreach (var c in BalanceModel.TopUpChannels)
+                    {
+                        <option value="@c" selected="@(c == Model.Channel)">@T.Enum(c)</option>
+                    }
+                </select>
+                <span class="hint">@T["cabinet.balance.channelHint"]</span>
+            </div>
+            <div class="full row">
+                <button class="btn btn-primary" type="submit">@T["cabinet.balance.topupSubmit"]</button>
+                <span class="small muted">@T["cabinet.balance.cashbackHint"]</span>
+            </div>
+        </form>
+        <hr class="divider" />
+        <form method="post" asp-page-handler="Promo" class="row">
+            <label class="label" for="promo">@T["cabinet.balance.promo"]</label>
+            <input id="promo" name="PromoCode" value="@Model.PromoCode" placeholder="WELCOME50" style="max-width:220px" required />
+            <button class="btn btn-secondary" type="submit">@T["cabinet.balance.promoSubmit"]</button>
+        </form>
+    </div>
+</div>
+
+<div class="card mt" id="invoices">
+    <div class="card-head"><h2>@T["cabinet.balance.pending"]</h2></div>
+    @if (Model.Pending.Count == 0)
+    {
+        <p class="muted mb-0">@T["cabinet.balance.noPending"]</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>@T["col.number"]</th><th>@T["col.description"]</th><th>@T["col.created"]</th><th class="num">@T["col.amount"]</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var i in Model.Pending)
+                {
+                    <tr>
+                        <td class="mono">@i.Number</td>
+                        <td>@i.Description</td>
+                        <td>@Fmt.DateTime(i.CreatedAt)</td>
+                        <td class="num">@Fmt.Money(i.Amount)</td>
+                        <td class="right"><a class="btn btn-primary btn-sm" href="/Cabinet/Invoice?id=@i.Id">@T["cabinet.balance.pay"]</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="card mt" id="addons">
+    <div class="card-head"><h2>@T["cabinet.balance.addons"]</h2><span class="small muted">@T["cabinet.balance.addonsHint"]</span></div>
+    <div class="grid-3">
+        @foreach (var a in Model.Addons)
+        {
+            <form method="post" asp-page-handler="Addon" class="card tariff-card"
+                  data-confirm="@T["cabinet.balance.addonConfirm", a.Name, Fmt.Money(a.Price)]" data-confirm-title="@T["cabinet.balance.addonConfirmTitle"]">
+                <input type="hidden" name="offerId" value="@a.Id" />
+                <h3>@a.Name</h3>
+                <div class="price">@Fmt.Money(a.Price)</div>
+                <span class="muted small">@T.Enum(a.Kind) · @(a.Kind == PackageKind.Data ? Fmt.Data(a.Amount) : a.Amount.ToString()) · @T["cabinet.days", a.ValidDays]</span>
+                <div class="foot"><button class="btn btn-secondary btn-block" type="submit">@T["cabinet.balance.buy"]</button></div>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="card mt">
+    <div class="card-head">
+        <h2>@T["cabinet.balance.history"]</h2>
+        <form method="get" class="row">
+            <label class="sr-only" for="from">@T["cabinet.from"]</label>
+            <input id="from" type="date" name="From" value="@Model.From?.ToString("yyyy-MM-dd")" />
+            <label class="sr-only" for="to">@T["cabinet.to"]</label>
+            <input id="to" type="date" name="To" value="@Model.To?.ToString("yyyy-MM-dd")" />
+            <button class="btn btn-secondary btn-sm" type="submit">@T["action.filter"]</button>
+            <a class="btn btn-ghost btn-sm" href="/Cabinet/Balance">@T["action.reset"]</a>
+        </form>
+    </div>
+    @if (Model.Transactions.Count == 0)
+    {
+        <div class="empty"><strong>@T["cabinet.balance.noTx"]</strong></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>@T["col.time"]</th><th>@T["col.type"]</th><th>@T["col.description"]</th><th class="num">@T["col.amount"]</th><th class="num">@T["cabinet.balance.fromMain"]</th><th class="num">@T["cabinet.balance.fromBonus"]</th><th class="num">@T["cabinet.balance.after"]</th><th>@T["col.status"]</th></tr></thead>
+                <tbody>
+                @foreach (var t in Model.Transactions)
+                {
+                    var sign = t.Type is TransactionType.TopUp ? "+" : t.Type is TransactionType.Charge or TransactionType.Refund ? "−" : "";
+                    <tr>
+                        <td class="nowrap">@Fmt.DateTime(t.CreatedAt)</td>
+                        <td><span class="badge @BalanceModel.TxBadge(t)">@T.Enum(t.Type)</span></td>
+                        <td>@t.Description @if (t.Channel is not null && t.Channel != PaymentChannel.Balance) { <span class="muted small">· @T.Enum(t.Channel.Value)</span> }</td>
+                        <td class="num @(sign == "+" ? "pos" : "")">@sign@Fmt.Money(t.Amount)</td>
+                        <td class="num">@(t.MoneyAmount == 0 ? "—" : Fmt.Money(Math.Abs(t.MoneyAmount)))</td>
+                        <td class="num">@(t.BonusAmount == 0 ? "—" : Fmt.Points(t.BonusAmount))</td>
+                        <td class="num">@Fmt.Money(t.BalanceAfter)</td>
+                        <td><span class="badge @(t.Status == TransactionStatus.Refunded ? "badge-warning" : "badge-success")">@T.Enum(t.Status)</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
