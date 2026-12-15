@@ -17,15 +17,16 @@ public sealed class ServiceTests : IDisposable
     public void Dispose() => _t.Dispose();
 
     [Fact]
-    public async Task Profile_Update_SavedAndAudited()
+    public async Task Profile_Update_SavedAndAudited_NewEmailPendingConfirmation()
     {
         var user = await _t.AddUserAsync();
 
-        await _t.Profiles.UpdateAsync(user.Id, "  Олена  ", "Olena@Mail.com", "en");
+        var result = await _t.Profiles.UpdateAsync(user.Id, "  Олена  ", "Olena@Mail.com", "en");
 
+        Assert.Equal("olena@mail.com", result.PendingEmail);
         await using var fresh = _t.NewContext();
         var saved = await fresh.Users.SingleAsync();
-        Assert.Equal(("Олена", "olena@mail.com", "en"), (saved.Name, saved.Email, saved.Language));
+        Assert.Equal(("Олена", null, "en"), (saved.Name, saved.Email, saved.Language));
         Assert.Contains("language=en", (await fresh.Audit.SingleAsync()).Details);
     }
 

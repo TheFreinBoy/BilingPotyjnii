@@ -45,7 +45,7 @@ public sealed class AuthService(
 
     /// <summary>
     /// Реєстрація через e-mail, крок 1: перевіряє, що ні e-mail, ні номер (обов'язковий) ще не зайняті,
-    /// і надсилає код підтвердження на пошту.
+    /// і надсилає два коди: на пошту (підтвердження e-mail) і в SMS (підтвердження, що номер належить абоненту).
     /// </summary>
     public async Task<(string Email, string Phone)> RequestEmailRegistrationCodeAsync(string emailInput, string phoneInput, CancellationToken ct = default)
     {
@@ -53,15 +53,18 @@ public sealed class AuthService(
                     ?? throw new ValidationException(ErrorCodes.InvalidEmail, "Вкажіть адресу e-mail.");
         var phone = PhoneNumber.Normalize(phoneInput);
         await EnsureFreeAsync(email, phone, ct);
-        var code = await IssueCodeAsync(email, OtpPurpose.RegisterEmail, CodeTtl, ct);
-        await notifications.SendEmailAsync(email, "Підтвердження реєстрації",
-            $"Код реєстрації: {code}. Дійсний {(int)CodeTtl.TotalMinutes} хв. Нікому не повідомляйте.", ct);
+        await SendEmailCodeAsync(email, OtpPurpose.RegisterEmail, CodeTtl, "Підтвердження реєстрації", ct);
+        var smsCode = await IssueCodeAsync(phone, OtpPurpose.Register, CodeTtl, ct);
+        await notifications.SendSmsAsync(phone, $"Код підтвердження номера: {smsCode}. Дійсний {(int)CodeTtl.TotalMinutes} хв. Нікому не повідомляйте.", ct);
         return (email, phone);
     }
 
-    /// <summary>Реєстрація через e-mail, крок 2: код з листа + обов'язковий номер телефону + пароль.</summary>
-    public async Task<User> RegisterWithEmailAsync(string emailInput, string phoneInput, string code, string password, string name,
-        DateOnly? birthDate = null, string language = "uk", CancellationToken ct = default)
+    /// <summary>
+    /// Реєстрація через e-mail, крок 2: код з листа + код з SMS + пароль.
+    /// Коди погашаються лише тоді, коли обидва правильні: помилка в одному не «спалює» інший.
+    /// </summary>
+    public async Task<User> RegisterWithEmailAsync(string emailInput, string phoneInput, string emailCode, string smsCode,
+        string password, string name, DateOnly? birthDate = null, string language = "uk", CancellationToken ct = default)
     {
         var email = EmailAddress.Normalize(emailInput)
                     ?? throw new ValidationException(ErrorCodes.InvalidEmail, "Вкажіть адресу e-mail.");
@@ -69,9 +72,40 @@ public sealed class AuthService(
         PasswordPolicy.Validate(password);
         name = ValidateName(name);
         await EnsureFreeAsync(email, phone, ct);
-        if (!await ConsumeCodeAsync(email, OtpPurpose.RegisterEmail, code, ct))
+        var emailOtp = await CheckCodeAsync(email, OtpPurpose.RegisterEmail, emailCode, ct);
+        var smsOtp = await CheckCodeAsync(phone, OtpPurpose.Register, smsCode, ct);
+        if (emailOtp is null || smsOtp is null)
             throw new BillingException(ErrorCodes.InvalidCode, "Невірний або прострочений код підтвердження.");
+        emailOtp.UsedAt = smsOtp.UsedAt = clock.Now();
         return await CreateSubscriberAsync(phone, email, name, password, birthDate, language, "email", ct);
+    }
+
+    /// <summary>Видає код на e-mail і надсилає лист (реєстрація, вхід, відновлення, зміна адреси).</summary>
+    public async Task SendEmailCodeAsync(string email, OtpPurpose purpose, TimeSpan ttl, string subject, CancellationToken ct = default)
+    {
+        var code = await IssueCodeAsync(email, purpose, ttl, ct);
+        await notifications.SendEmailAsync(email, subject,
+            $"Код {Purpose(purpose)}: {code}. Дійсний {(int)ttl.TotalMinutes} хв. Нікому не повідомляйте.", ct);
+    }
+
+    /// <summary>
+    /// Відновлення пароля, крок 1: код у SMS (якщо введено номер) або листом (якщо e-mail). Діє 15 хвилин.
+    /// Повертає нормалізований логін.
+    /// </summary>
+    public async Task<string> RequestPasswordResetAsync(string login, CancellationToken ct = default)
+    {
+        if (!IsEmail(login))
+        {
+            var phone = PhoneNumber.Normalize(login);
+            await RequestCodeAsync(phone, OtpPurpose.ResetPassword, ct);
+            return phone;
+        }
+        var email = EmailAddress.Normalize(login)!;
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct)
+                   ?? throw new NotFoundException(ErrorCodes.UserNotFound, "Абонента з таким e-mail не знайдено.");
+        EnsureNotBlocked(user);
+        await SendEmailCodeAsync(email, OtpPurpose.ResetPasswordEmail, ResetCodeTtl, "Відновлення пароля", ct);
+        return email;
     }
 
     /// <summary>Надсилає код входу на телефон (SMS) або на e-mail — залежно від введеного логіна.</summary>
@@ -111,7 +145,8 @@ public sealed class AuthService(
     {
         OtpPurpose.Register or OtpPurpose.RegisterEmail => "реєстрації",
         OtpPurpose.Login or OtpPurpose.LoginEmail => "входу",
-        OtpPurpose.ResetPassword => "відновлення пароля",
+        OtpPurpose.ResetPassword or OtpPurpose.ResetPasswordEmail => "відновлення пароля",
+        OtpPurpose.EmailChange => "підтвердження нової адреси",
         _ => "підтвердження входу",
     };
 
@@ -153,23 +188,34 @@ public sealed class AuthService(
     /// </summary>
     public async Task<bool> ConsumeCodeAsync(string phone, OtpPurpose purpose, string? code, CancellationToken ct = default)
     {
+        var otp = await CheckCodeAsync(phone, purpose, code, ct);
+        if (otp is null) return false;
+        otp.UsedAt = clock.Now();
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    /// <summary>
+    /// Перевіряє код, не погашаючи його (невдала спроба зараховується й зберігається).
+    /// Повертає запис коду, якщо він правильний; викликач сам позначає UsedAt.
+    /// </summary>
+    private async Task<OtpCode?> CheckCodeAsync(string target, OtpPurpose purpose, string? code, CancellationToken ct)
+    {
         var now = clock.Now();
         var otp = await db.OtpCodes
-            .Where(c => c.Phone == phone && c.Purpose == purpose && c.UsedAt == null)
+            .Where(c => c.Phone == target && c.Purpose == purpose && c.UsedAt == null)
             .OrderByDescending(c => c.Id)
             .FirstOrDefaultAsync(ct);
         if (otp is null || otp.ExpiresAt <= now || otp.FailedAttempts >= MaxAttempts)
-            return false;
-        if (string.IsNullOrWhiteSpace(code) || PasswordHasher.HashCode(phone, code.Trim()) != otp.CodeHash)
+            return null;
+        if (string.IsNullOrWhiteSpace(code) || PasswordHasher.HashCode(target, code.Trim()) != otp.CodeHash)
         {
             otp.FailedAttempts++;
             if (otp.FailedAttempts >= MaxAttempts) otp.UsedAt = now;
             await db.SaveChangesAsync(ct);
-            return false;
+            return null;
         }
-        otp.UsedAt = now;
-        await db.SaveChangesAsync(ct);
-        return true;
+        return otp;
     }
 
     public async Task<User> RegisterAsync(string phoneInput, string code, string password, string name,
@@ -208,6 +254,12 @@ public sealed class AuthService(
             throw new BillingException(ErrorCodes.InvalidCredentials, "Невірний номер або пароль.");
         }
         EnsureNotBlocked(user);
+        if (PasswordHasher.NeedsRehash(user.PasswordHash))
+        {
+            // Прозорий перехід зі старого PBKDF2 (або слабшої вартості) на bcrypt — пароль відомий лише тут.
+            user.PasswordHash = PasswordHasher.Hash(password);
+            await db.SaveChangesAsync(ct);
+        }
         if (user.Role == UserRole.Subscriber)
             await MarkLoginAsync(user, "password", ct);
         return user;
@@ -242,13 +294,29 @@ public sealed class AuthService(
         return user;
     }
 
-    public async Task ResetPasswordAsync(string phoneInput, string code, string newPassword, CancellationToken ct = default)
+    /// <summary>Відновлення пароля, крок 2: логін (телефон або e-mail) + код + новий пароль.</summary>
+    public async Task ResetPasswordAsync(string login, string code, string newPassword, CancellationToken ct = default)
     {
-        var phone = PhoneNumber.Normalize(phoneInput);
-        PasswordPolicy.Validate(newPassword);
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Phone == phone, ct)
-                   ?? throw new BillingException(ErrorCodes.InvalidCode, "Невірний або прострочений код.");
-        if (!await ConsumeCodeAsync(phone, OtpPurpose.ResetPassword, code, ct))
+        string target;
+        OtpPurpose purpose;
+        User? user;
+        if (IsEmail(login))
+        {
+            target = EmailAddress.Normalize(login)!;
+            purpose = OtpPurpose.ResetPasswordEmail;
+            PasswordPolicy.Validate(newPassword);
+            user = await db.Users.FirstOrDefaultAsync(u => u.Email == target, ct);
+        }
+        else
+        {
+            target = PhoneNumber.Normalize(login);
+            purpose = OtpPurpose.ResetPassword;
+            PasswordPolicy.Validate(newPassword);
+            user = await db.Users.FirstOrDefaultAsync(u => u.Phone == target, ct);
+        }
+        if (user is null)
+            throw new BillingException(ErrorCodes.InvalidCode, "Невірний або прострочений код.");
+        if (!await ConsumeCodeAsync(target, purpose, code, ct))
             throw new BillingException(ErrorCodes.InvalidCode, "Невірний або прострочений код.");
         user.PasswordHash = PasswordHasher.Hash(newPassword);
         user.SecurityStamp = Guid.NewGuid().ToString("N");

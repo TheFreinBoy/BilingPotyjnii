@@ -1,0 +1,31 @@
+{
+  "auth2.codesSentBoth": "A confirmation code was sent to {0} and a separate code by SMS to {1}.",
+  "auth2.smsCode": "SMS code",
+  "auth2.smsCodeHint": "Confirms that the phone number belongs to you.",
+  "auth2.resendBoth": "Resend codes",
+  "auth2.phoneOrEmail": "Phone or e-mail",
+  "auth2.forgot.subtitle": "Enter your account phone number or e-mail — we will send a recovery code valid for 15 minutes.",
+  "auth2.forgot.loginHint": "Phone — the code arrives by SMS; e-mail — by letter.",
+  "auth2.forgot.codeSentEmail": "A recovery code was e-mailed to {0}.",
+
+  "profile2.emailHint": "A new address must be confirmed with a code from the e-mail. Leave the field empty to remove your e-mail.",
+  "profile2.emailPending": "Name and language saved. To change your e-mail to {0}, enter the code we sent to that address. Your old address stays active until then.",
+  "profile2.emailCodeHint": "The code is valid for 5 minutes.",
+  "profile2.confirmEmail": "Confirm e-mail",
+  "profile2.emailChanged": "E-mail changed.",
+  "profile2.privacy.title": "My data",
+  "profile2.privacy.intro": "You can get a copy of your data or delete your account at any time.",
+  "profile2.export.title": "Download my data",
+  "profile2.export.text": "A JSON file with your profile, subscriptions, transactions, invoices, bonuses, usage, notifications and support tickets. Passwords and codes are not included.",
+  "profile2.export.button": "Download JSON",
+  "profile2.delete.title": "Delete account",
+  "profile2.delete.text": "Your name, e-mail, birth date and phone number will be anonymized, subscriptions cancelled, notifications and codes deleted and sign-in blocked. Financial transactions and invoices are kept without your personal data, as accounting law requires. Any remaining balance is not refunded automatically — contact support first if needed. This cannot be undone.",
+  "profile2.delete.typeLabel": "To confirm, type DELETE",
+  "profile2.delete.word": "DELETE",
+  "profile2.delete.confirm": "The account will be deleted permanently. Continue?",
+  "profile2.delete.button": "Delete account",
+  "profile2.deleted": "Account deleted. Personal data has been anonymized.",
+
+  "error.CONFIRMATION_REQUIRED": "Type DELETE to confirm.",
+  "error.DELETION_NOT_ALLOWED": "Staff accounts are deleted by an administrator."
+}

@@ -97,7 +97,9 @@ using (var scope = app.Services.CreateScope())
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
+    // Поза розробкою — лише HTTPS: HSTS + перенаправлення з HTTP.
     app.UseHsts();
+    app.UseHttpsRedirection();
 }
 else
 {

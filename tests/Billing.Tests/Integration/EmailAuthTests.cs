@@ -15,19 +15,55 @@ public sealed class EmailAuthTests : IDisposable
     public void Dispose() => _t.Dispose();
 
     [Fact]
-    public async Task RegisterWithEmail_ValidCode_UserHasEmailAndPhone()
+    public async Task RegisterWithEmail_ValidEmailAndSmsCodes_UserHasEmailAndPhone()
     {
         // Arrange
         await _t.Auth.RequestEmailRegistrationCodeAsync(" New.User@Example.TEST ", "0671234321");
 
         // Act
-        var user = await _t.Auth.RegisterWithEmailAsync("new.user@example.test", "0671234321", "123456", "Secret123", "Пошта Тест");
+        var user = await _t.Auth.RegisterWithEmailAsync("new.user@example.test", "0671234321", "123456", "123456", "Secret123", "Пошта Тест");
 
         // Assert
         Assert.Equal("new.user@example.test", user.Email);
         Assert.Equal("+380671234321", user.Phone);
         _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m =>
             m.Channel == NotificationChannel.Email && m.Recipient == "new.user@example.test" && m.Body.Contains("123456")), It.IsAny<CancellationToken>()), Times.Once);
+        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m =>
+            m.Channel == NotificationChannel.Sms && m.Recipient == "+380671234321" && m.Body.Contains("123456")), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("123456", "")]
+    [InlineData("123456", "654321")]
+    [InlineData("654321", "123456")]
+    public async Task RegisterWithEmail_MissingOrWrongCode_InvalidCodeAndNoUser(string emailCode, string smsCode)
+    {
+        // Arrange
+        await _t.Auth.RequestEmailRegistrationCodeAsync("two@example.test", "0671234321");
+
+        // Act
+        var ex = await Assert.ThrowsAsync<BillingException>(() =>
+            _t.Auth.RegisterWithEmailAsync("two@example.test", "0671234321", emailCode, smsCode, "Secret123", "Пошта Тест"));
+
+        // Assert
+        Assert.Equal(ErrorCodes.InvalidCode, ex.Code);
+        await using var fresh = _t.NewContext();
+        Assert.False(await fresh.Users.AnyAsync());
+    }
+
+    [Fact]
+    public async Task RegisterWithEmail_WrongSmsCode_EmailCodeStaysUsable()
+    {
+        // Arrange — помилка в SMS-коді не повинна «спалювати» код з листа.
+        await _t.Auth.RequestEmailRegistrationCodeAsync("three@example.test", "0671234321");
+        await Assert.ThrowsAsync<BillingException>(() =>
+            _t.Auth.RegisterWithEmailAsync("three@example.test", "0671234321", "123456", "000000", "Secret123", "Пошта Тест"));
+
+        // Act
+        var user = await _t.Auth.RegisterWithEmailAsync("three@example.test", "0671234321", "123456", "123456", "Secret123", "Пошта Тест");
+
+        // Assert
+        Assert.Equal("three@example.test", user.Email);
     }
 
     [Theory]

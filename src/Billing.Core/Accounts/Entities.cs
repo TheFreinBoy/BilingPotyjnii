@@ -25,7 +25,7 @@ public class User
     public DateTime? LastLoginAt { get; set; }
 }
 
-public enum OtpPurpose { Register = 0, Login = 1, ResetPassword = 2, StaffMfa = 3, RegisterEmail = 4, LoginEmail = 5 }
+public enum OtpPurpose { Register = 0, Login = 1, ResetPassword = 2, StaffMfa = 3, RegisterEmail = 4, LoginEmail = 5, ResetPasswordEmail = 6, EmailChange = 7 }
 
 /// <summary>Одноразовий SMS-код. Зберігається лише хеш коду.</summary>
 public class OtpCode
