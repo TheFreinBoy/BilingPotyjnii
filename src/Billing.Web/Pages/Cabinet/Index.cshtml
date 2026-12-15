@@ -99,6 +99,15 @@
     </div>
 </div>
 
+<div class="card promo mt-2">
+    <div>
+        <h2>@T["cabinet.home.promo.title"]</h2>
+        <p>@T["cabinet.home.promo.text", Fmt.Points(o.BonusBalance)]</p>
+        <a class="btn btn-secondary" href="/Cabinet/Bonuses">@T["cabinet.home.promo.cta"] @Icons.Get("arrow")</a>
+    </div>
+    <img src="/img/promo-bonus.svg" alt="" width="260" height="170" />
+</div>
+
 <h2 class="mt-2">@T["cabinet.home.quick"]</h2>
 <div class="quick" data-stagger>
     <a href="/Cabinet/Balance#topup"><span class="q-ico">@Icons.Get("card")</span>@T["cabinet.action.topup"]<small>@T["cabinet.home.quick.topup"]</small></a>

@@ -87,7 +87,7 @@
   "auth.login.title": "Sign in",
   "auth.login.subtitle": "Sign in with your phone number or e-mail.",
   "auth.login.byPassword": "Password",
-  "auth.login.byCode": "SMS code",
+  "auth.login.byCode": "One-time code",
   "auth.login.submit": "Sign in",
   "auth.sendCode": "Send code",
   "auth.resendCode": "Resend code",
@@ -280,5 +280,7 @@
   "auth.hero.mock.l1": "Cashback +5 points",
   "auth.hero.mock.l2": "Tariff renewed",
   "auth.hero.mock.l3": "+1 GB for bonuses",
-  "error.EMAIL_TAKEN": "This e-mail is already registered. Sign in or reset your password."
+  "error.EMAIL_TAKEN": "This e-mail is already registered. Sign in or reset your password.",
+  "auth.marquee": "⚡ TARIFFS WITHOUT FINE PRINT  ·  BONUSES FOR EVERY TOP-UP  ·  GIGABYTES FOR POINTS  ·  24/7 SUPPORT  ·  EVERY HRYVNIA ACCOUNTED FOR  ⚡",
+  "layout.sidebarPromo": "Paying too much? We will find a better tariff in 10 seconds →"
 }

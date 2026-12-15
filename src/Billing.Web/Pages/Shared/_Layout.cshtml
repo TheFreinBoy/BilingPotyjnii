@@ -73,6 +73,10 @@
                 <a class="@Active("/Account/Register")" href="/Account/Register">@Icons.Get("plus") <span>@T["nav.register"]</span></a>
             }
         </nav>
+        @if (role == UserRole.Subscriber)
+        {
+            <a class="sidebar-art" href="/Cabinet/Recommendations">@T["layout.sidebarPromo"]<img src="/img/recommend.svg" alt="" width="240" height="160" /></a>
+        }
         <div class="sidebar-foot">
             <a href="/swagger">@Icons.Get("code") @T["nav.api"]</a>
             <a href="/Dev/Sms">@Icons.Get("message") @T["nav.sms"]</a>

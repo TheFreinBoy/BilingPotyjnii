@@ -87,7 +87,7 @@
   "auth.login.title": "Вхід до кабінету",
   "auth.login.subtitle": "Увійдіть за номером телефону або e-mail.",
   "auth.login.byPassword": "Пароль",
-  "auth.login.byCode": "Код з SMS",
+  "auth.login.byCode": "Одноразовий код",
   "auth.login.submit": "Увійти",
   "auth.sendCode": "Отримати код",
   "auth.resendCode": "Надіслати код повторно",
@@ -247,5 +247,7 @@
   "auth.hero.mock.l1": "Кешбек +5 балів",
   "auth.hero.mock.l2": "Тариф продовжено",
   "auth.hero.mock.l3": "+1 ГБ за бонуси",
-  "error.EMAIL_TAKEN": "Цей e-mail уже зареєстровано. Увійдіть або відновіть пароль."
+  "error.EMAIL_TAKEN": "Цей e-mail уже зареєстровано. Увійдіть або відновіть пароль.",
+  "auth.marquee": "⚡ ТАРИФИ БЕЗ ДРІБНОГО ШРИФТУ  ·  БОНУСИ ЗА КОЖНЕ ПОПОВНЕННЯ  ·  ГІГАБАЙТИ ЗА БАЛИ  ·  ПІДТРИМКА 24/7  ·  ВИДНО КОЖНУ ГРИВНЮ  ⚡",
+  "layout.sidebarPromo": "Платите забагато? Підберемо тариф за 10 секунд →"
 }

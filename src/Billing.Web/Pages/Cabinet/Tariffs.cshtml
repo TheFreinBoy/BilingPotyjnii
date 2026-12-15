@@ -33,6 +33,7 @@
     {
         var isCurrent = Model.Active?.TariffId == t.Id;
         <div class="card tariff-card @(isCurrent ? "current" : "") @(Model.Highlight == t.Id ? "current" : "")" id="t@(t.Id)">
+            <div class="tariff-art f-@t.Focus"><img src="/img/tariff-@(t.Focus.ToString().ToLowerInvariant()).svg" alt="" width="220" height="120" loading="lazy" /></div>
             <div class="row">
                 <h2 class="mb-0">@t.Name</h2>
                 <span class="spacer"></span>

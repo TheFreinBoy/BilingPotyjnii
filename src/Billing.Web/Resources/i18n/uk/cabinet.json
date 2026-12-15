@@ -216,5 +216,8 @@
   "cabinet.home.quick.bonus": "Обмін балів на пакети",
   "cabinet.home.quick.exchange": "Обміняти бали",
   "cabinet.home.left": "залишилось",
-  "cabinet.home.unlimitedNone": "немає пакета"
+  "cabinet.home.unlimitedNone": "немає пакета",
+  "cabinet.home.promo.title": "Бали → гігабайти",
+  "cabinet.home.promo.text": "У вас {0} балів. Обміняйте їх на пакет інтернету, хвилин чи SMS — без жодної гривні.",
+  "cabinet.home.promo.cta": "Обміняти бали"
 }

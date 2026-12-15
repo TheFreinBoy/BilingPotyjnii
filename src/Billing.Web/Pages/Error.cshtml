@@ -4,6 +4,7 @@
     ViewData["Title"] = T["error.title"];
 }
 <div class="card" style="max-width:640px">
+    <img class="art" src="/img/error.svg" alt="" width="260" height="150" style="margin:0 auto 1rem" />
     <h1>@T["error.title"]</h1>
     <p class="muted">@T["error.text"]</p>
     @if (!string.IsNullOrEmpty(Model.RequestId))

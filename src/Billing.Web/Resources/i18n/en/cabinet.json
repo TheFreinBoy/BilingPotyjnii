@@ -216,5 +216,8 @@
   "cabinet.home.quick.bonus": "Points for packages",
   "cabinet.home.quick.exchange": "Exchange points",
   "cabinet.home.left": "left",
-  "cabinet.home.unlimitedNone": "no package"
+  "cabinet.home.unlimitedNone": "no package",
+  "cabinet.home.promo.title": "Points → gigabytes",
+  "cabinet.home.promo.text": "You have {0} points. Exchange them for data, minutes or SMS — no hryvnia needed.",
+  "cabinet.home.promo.cta": "Exchange points"
 }

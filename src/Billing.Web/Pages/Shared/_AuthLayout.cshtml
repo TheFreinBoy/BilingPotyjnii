@@ -13,8 +13,6 @@
 <body>
 <div class="auth">
     <section class="auth-hero" aria-hidden="true">
-        <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
-        <span class="grid-bg"></span>
         <a class="brand" href="/"><span class="brand-mark">@Icons.Get("bolt")</span><span>@T["app.name"]<small>@T["app.tagline"]</small></span></a>
         <div class="hero-body">
             <div>
@@ -26,24 +24,9 @@
                     <div class="feature"><span class="icon">@Icons.Get("shieldlock")</span><div><b>@T["auth.hero.f3"]</b><span>@T["auth.hero.f3.text"]</span></div></div>
                 </div>
             </div>
-            <div class="mock-phone" data-tilt>
-                <div class="notch"></div>
-                <div class="mock-card">
-                    <small>@T["auth.hero.mock.balance"]</small>
-                    <b>1 250,00 ₴</b>
-                    <small>★ 340</small>
-                </div>
-                <div class="mock-row">
-                    <div class="mock-tile">@T["auth.hero.mock.data"]<b>18,4 ГБ</b><div class="mock-bar"><i></i></div></div>
-                    <div class="mock-tile">@T["auth.hero.mock.min"]<b>420</b><div class="mock-bar"><i></i></div></div>
-                </div>
-                <div class="mock-list">
-                    <div><i></i>@T["auth.hero.mock.l1"]</div>
-                    <div><i></i>@T["auth.hero.mock.l2"]</div>
-                    <div><i></i>@T["auth.hero.mock.l3"]</div>
-                </div>
-            </div>
+            <img class="hero-art" src="/img/hero.svg" alt="" width="520" height="440" />
         </div>
+        <div class="marquee"><span>@T["auth.marquee"]</span></div>
         <small class="foot-note">@T["auth.hero.foot"]</small>
     </section>
     <main class="auth-panel" id="main">

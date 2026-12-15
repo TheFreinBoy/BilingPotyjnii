@@ -4,11 +4,12 @@
     ViewData["Title"] = T["nav.bonuses"];
     var s = Model.Summary;
 }
-<div class="page-head">
+<div class="page-head with-art">
     <div>
         <h1>@T["nav.bonuses"]</h1>
         <p class="subtitle">@T["cabinet.bonus.subtitle"]</p>
     </div>
+    <img class="head-art" src="/img/promo-bonus.svg" alt="" />
 </div>
 
 @if (s.ExpiringSoon > 0)
