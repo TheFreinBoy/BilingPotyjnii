@@ -15,6 +15,11 @@ var config = builder.Configuration;
 
 // ---------- Рівні бізнес-логіки та зберігання даних ----------
 builder.Services.AddBilling(config.GetConnectionString("Billing") ?? "Data Source=billing.db");
+// Web Push (PWA): ключі VAPID з Push__VapidPublicKey/Push__VapidPrivateKey/Push__Subject або згенеровані в БД.
+builder.Services.AddWebPush(config.GetSection("Push").Get<Billing.Infrastructure.Adapters.WebPushOptions>() ?? new());
+builder.Services.AddSingleton<WebPushQueue>();
+builder.Services.AddSingleton<Billing.Core.Notifications.IWebPushQueue>(sp => sp.GetRequiredService<WebPushQueue>());
+builder.Services.AddHostedService<WebPushDispatcher>();
 builder.Services.Configure<GatewayOptions>(config.GetSection("Gateway"));
 builder.Services.AddSingleton(sp =>
 {

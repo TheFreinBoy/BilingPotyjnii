@@ -1,4 +1,5 @@
 @inject NotificationCenter Center
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Xsrf
 @{
     var role = User.Identity?.IsAuthenticated == true ? User.Role() : null;
     var path = Context.Request.Path.Value ?? "/";
@@ -9,15 +10,18 @@
     var culture = Text.Culture;
 }
 <!DOCTYPE html>
-<html lang="@culture">
+<html lang="@culture" data-theme="@Theme.FromRequest(Context)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] · @T["app.name"]</title>
-    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" />
-    <link rel="alternate icon" href="~/favicon.ico" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <partial name="_HeadCommon" />
     @if (role == UserRole.Subscriber) { <link rel="stylesheet" href="~/css/push.css" asp-append-version="true" /> }
+    @if (role == UserRole.Subscriber)
+    {
+        <meta name="bp-webpush" content="on" />
+        <meta name="bp-csrf" content="@Xsrf.GetAndStoreTokens(Context).RequestToken" />
+    }
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
@@ -87,6 +91,7 @@
     <div class="main">
         <header class="topbar">
             <button type="button" class="icon-btn nav-toggle" data-nav-toggle aria-label="@T["layout.navigation"]">@Icons.Get("menu")</button>
+            <partial name="_ThemeToggle" />
             <partial name="_LangMenu" />
             @if (role is not null)
             {
@@ -112,6 +117,7 @@
 </div>
 <partial name="_ConfirmDialog" />
 <script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/pwa.js" asp-append-version="true"></script>
 @if (role == UserRole.Subscriber) { <script src="~/js/push.js" asp-append-version="true"></script> }
 @await RenderSectionAsync("Scripts", required: false)
 </body>

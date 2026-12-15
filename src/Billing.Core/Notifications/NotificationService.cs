@@ -75,7 +75,8 @@ public static class NotificationTypes
 /// передає SMS і/або Push адаптеру доставки — відповідно до налаштувань абонента (SmsEnabled/PushEnabled).
 /// </summary>
 public sealed class NotificationService(
-    IBillingDb db, INotificationSender sender, NotificationTemplates templates, TimeProvider clock, ITextLocalizer? localizer = null)
+    IBillingDb db, INotificationSender sender, NotificationTemplates templates, TimeProvider clock, ITextLocalizer? localizer = null,
+    IWebPushQueue? webPush = null)
 {
     public static string Render(string text, IReadOnlyDictionary<string, object?> args)
     {
@@ -108,7 +109,11 @@ public sealed class NotificationService(
         if (user.SmsEnabled)
             await sender.SendAsync(new OutgoingMessage(NotificationChannel.Sms, user.Phone, user.Id, title, body), ct);
         if (user.PushEnabled)
+        {
             await sender.SendAsync(new OutgoingMessage(NotificationChannel.Push, user.Phone, user.Id, title, body), ct);
+            // Справжній Web Push на всі підписані пристрої (працює й без відкритої вкладки).
+            webPush?.Enqueue(new WebPushMessage(user.Id, title, body, "/Cabinet/Notifications", "bp-" + type));
+        }
     }
 
     /// <summary>SMS без запису в центр сповіщень (одноразові коди — абонента може ще не існувати).</summary>

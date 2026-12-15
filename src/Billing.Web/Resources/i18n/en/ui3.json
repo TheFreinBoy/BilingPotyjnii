@@ -1,0 +1,22 @@
+{
+  "ui3.chart.title": "Monthly spending",
+  "ui3.chart.subtitle": "Subscription, add-on packages and out-of-package usage over the last 12 months; dashed line shows top-ups.",
+  "ui3.chart.history": "Transaction history",
+  "ui3.chart.empty": "No spending in this period yet.",
+  "ui3.chart.summary": "Over {0} months you spent {1}, {2} per month on average; the highest was {3}: {4}.",
+  "ui3.chart.subscription": "Subscription",
+  "ui3.chart.addons": "Add-on packages",
+  "ui3.chart.usage": "Out of package",
+  "ui3.chart.topups": "Top-ups",
+  "ui3.chart.month": "Month",
+  "ui3.chart.total": "Total spent",
+  "ui3.theme.toggle": "Change theme",
+  "ui3.theme.toDark": "Switch to dark theme",
+  "ui3.theme.toLight": "Switch to light theme",
+  "ui3.pwa.install": "Install app",
+  "ui3.webpush.on": "Background push is on for this device",
+  "ui3.webpush.hint": "Background push arrives even when the site is closed (browser permission required).",
+  "ui3.webpush.subscribe": "Get push in the background",
+  "ui3.webpush.off": "Turn off on this device",
+  "error.INVALID_PUSH_SUBSCRIPTION": "Invalid push notification subscription."
+}

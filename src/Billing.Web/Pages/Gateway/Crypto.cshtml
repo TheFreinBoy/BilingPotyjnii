@@ -5,12 +5,12 @@
     var c = Model.Invoice;
 }
 <!DOCTYPE html>
-<html lang="@Text.Culture">
+<html lang="@Text.Culture" data-theme="@Theme.FromRequest(ViewContext.HttpContext)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@T["crypto.title"]</title>
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <partial name="_HeadCommon" />
     <link rel="stylesheet" href="~/css/push.css" asp-append-version="true" />
 </head>
 <body>

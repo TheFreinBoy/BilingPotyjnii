@@ -44,9 +44,25 @@ public static class DependencyInjection
         services.AddScoped<PaymentService>();
         services.AddScoped<CryptoPaymentService>();
         services.AddScoped<BillingService>();
+        services.AddScoped<SpendingService>();
         services.AddScoped<RecommendationService>();
         services.AddScoped<SupportService>();
         services.AddScoped<AdminService>();
+        return services;
+    }
+}
+
+public static class WebPushRegistration
+{
+    /// <summary>Web Push (VAPID + aes128gcm). Ключі — з конфігурації або згенеровані й збережені в БД.</summary>
+    public static IServiceCollection AddWebPush(this IServiceCollection services, WebPushOptions options)
+    {
+        services.AddSingleton(options);
+        services.AddSingleton<VapidKeyStore>();
+        services.AddSingleton<IWebPushClient>(sp => new VapidWebPushClient(
+            sp.GetRequiredService<VapidKeyStore>(), options,
+            new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<WebPushService>();
         return services;
     }
 }

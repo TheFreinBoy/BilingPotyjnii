@@ -4,12 +4,12 @@
     Layout = null;
 }
 <!DOCTYPE html>
-<html lang="@Text.Culture">
+<html lang="@Text.Culture" data-theme="@Theme.FromRequest(ViewContext.HttpContext)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@T["gateway.title"]</title>
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <partial name="_HeadCommon" />
 </head>
 <body>
 <main class="gateway">

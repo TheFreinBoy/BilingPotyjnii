@@ -36,6 +36,7 @@ public class BillingDbContext(DbContextOptions<BillingDbContext> options) : DbCo
     public DbSet<PromoCode> PromoCodes => Set<PromoCode>();
     public DbSet<PromoRedemption> PromoRedemptions => Set<PromoRedemption>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<TicketComment> TicketComments => Set<TicketComment>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
@@ -121,6 +122,9 @@ public class BillingDbContext(DbContextOptions<BillingDbContext> options) : DbCo
             e.HasOne(x => x.Transaction).WithMany().HasForeignKey(x => x.TransactionId);
         });
         m.Entity<Notification>().HasIndex(x => new { x.UserId, x.Channel, x.ReadAt });
+        m.Entity<PushSubscription>().HasIndex(x => x.Endpoint).IsUnique();
+        m.Entity<PushSubscription>().HasIndex(x => x.UserId);
+        m.Entity<PushSubscription>().Property(x => x.Endpoint).HasMaxLength(1000);
         m.Entity<Ticket>(e =>
         {
             e.HasIndex(x => new { x.Status, x.UpdatedAt });

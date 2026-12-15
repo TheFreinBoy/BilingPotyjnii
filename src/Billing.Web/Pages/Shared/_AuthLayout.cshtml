@@ -2,14 +2,12 @@
     var culture = Text.Culture;
 }
 <!DOCTYPE html>
-<html lang="@culture">
+<html lang="@culture" data-theme="@Theme.FromRequest(Context)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] · @T["app.name"]</title>
-    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" />
-    <link rel="alternate icon" href="~/favicon.ico" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <partial name="_HeadCommon" />
 </head>
 <body>
 <div class="auth">
@@ -34,7 +32,7 @@
         <div class="auth-card">
             <div class="auth-top">
                 <a class="small row" href="/Dev/Sms">@Icons.Get("message") @T["nav.sms"]</a>
-                <partial name="_LangMenu" />
+                <div class="row"><partial name="_ThemeToggle" /><partial name="_LangMenu" /></div>
             </div>
             <partial name="_Flash" />
             @RenderBody()
@@ -43,5 +41,6 @@
 </div>
 <partial name="_ConfirmDialog" />
 <script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/pwa.js" asp-append-version="true"></script>
 </body>
 </html>
