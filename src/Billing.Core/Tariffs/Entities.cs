@@ -23,6 +23,8 @@ public class Tariff
     public TariffFocus Focus { get; set; }
     /// <summary>null — для всіх категорій.</summary>
     public SubscriberCategory? TargetCategory { get; set; }
+    /// <summary>null — для передплати й контракту; інакше лише для вказаного типу розрахунків.</summary>
+    public AccountType? AccountType { get; set; }
     public bool IsActive { get; set; } = true;
     /// <summary>Номер версії; збільшується при кожному редагуванні (FR 1.1.4).</summary>
     public int Version { get; set; } = 1;
@@ -30,8 +32,10 @@ public class Tariff
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
-    public bool IsAvailableFor(SubscriberCategory category) =>
-        IsActive && (TargetCategory is null || TargetCategory == category);
+    /// <summary>Доступність для абонента; accountType = null — тип розрахунків не перевіряється.</summary>
+    public bool IsAvailableFor(SubscriberCategory category, AccountType? accountType = null) =>
+        IsActive && (TargetCategory is null || TargetCategory == category)
+        && (AccountType is null || accountType is null || AccountType == accountType);
 }
 
 public enum SubscriptionStatus { PendingPayment = 0, Active = 1, Scheduled = 2, Archived = 3, Cancelled = 4 }

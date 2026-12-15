@@ -13,7 +13,7 @@ namespace Billing.Core.Billing;
 public sealed class LedgerService(IBillingDb db, BonusService bonuses, ChargingRulesService rules, IAuditLog audit, TimeProvider clock)
 {
     public async Task<SplitResult> PreviewAsync(User user, decimal cost, CancellationToken ct = default) =>
-        SplitBilling.Split(cost, await bonuses.AvailableAsync(user.Id, ct), user.Balance, await rules.GetOrderAsync(ct));
+        SplitBilling.Split(cost, await bonuses.AvailableAsync(user.Id, ct), user.AvailableFunds, await rules.GetOrderAsync(ct));
 
     public async Task<FinancialTransaction> ChargeAsync(User user, decimal cost, string description,
         int? tariffId = null, int? tariffVersion = null, int? invoiceId = null, CancellationToken ct = default)

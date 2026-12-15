@@ -58,7 +58,7 @@ public sealed class AdditionalScenarioTests : IDisposable
 
         Assert.Equal(ErrorCodes.InsufficientFunds, ex.Code);
         Assert.False(await _t.NewContext().Packages.AnyAsync());
-        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m => m.Recipient == user.Phone), It.IsAny<CancellationToken>()), Times.Once);
+        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m => m.Channel == NotificationChannel.Sms && m.Recipient == user.Phone), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public sealed class AdditionalScenarioTests : IDisposable
         var overview = await sp.GetRequiredService<BillingService>().OverviewAsync(
             (await sp.GetRequiredService<BillingDbContext>().Users.SingleAsync(u => u.Phone == DbSeeder.DemoPhone)).Id);
 
-        Assert.Equal(140m, overview.User.Balance);
+        Assert.Equal(450m, overview.User.Balance);
         foreach (var type in new[] { typeof(AuthService), typeof(PaymentService), typeof(SupportService), typeof(AdminService),
                      typeof(RecommendationService), typeof(NotificationCenter), typeof(ProfileService) })
             Assert.NotNull(sp.GetRequiredService(type));

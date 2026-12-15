@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Billing.Core.Notifications;
 
+public sealed record PushFeed(int LastId, int Unread, IReadOnlyList<Notification> Items);
+
 /// <summary>Центр сповіщень у веб-кабінеті та журнал відправлених повідомлень.</summary>
 public sealed class NotificationCenter(IBillingDb db, TimeProvider clock)
 {
@@ -18,6 +20,29 @@ public sealed class NotificationCenter(IBillingDb db, TimeProvider clock)
         var now = clock.Now();
         foreach (var n in await db.Notifications.Where(n => n.UserId == userId && n.ReadAt == null).ToListAsync(ct))
             n.ReadAt = now;
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Стрічка push-повідомлень абонента для браузера: записи каналу Push з Id більшим за afterId.
+    /// Без afterId повертає лише останній Id — щоб при першому відкритті не показувати старі сповіщення.
+    /// </summary>
+    public async Task<PushFeed> PushFeedAsync(int userId, int? afterId, int take = 20, CancellationToken ct = default)
+    {
+        var q = db.Notifications.Where(n => n.UserId == userId && n.Channel == NotificationChannel.Push);
+        var lastId = await q.MaxAsync(n => (int?)n.Id, ct) ?? 0;
+        var items = afterId is null
+            ? []
+            : await q.Where(n => n.Id > afterId).OrderBy(n => n.Id).Take(take).ToListAsync(ct);
+        return new PushFeed(lastId, await UnreadCountAsync(userId, ct), items);
+    }
+
+    /// <summary>Налаштування каналів доставки (SMS / Push). Запис у центрі сповіщень створюється завжди.</summary>
+    public async Task SetPreferencesAsync(int userId, bool sms, bool push, CancellationToken ct = default)
+    {
+        var user = await db.Users.FindAsync([userId], ct) ?? throw new NotFoundException(ErrorCodes.UserNotFound, "Абонента не знайдено.");
+        user.SmsEnabled = sms;
+        user.PushEnabled = push;
         await db.SaveChangesAsync(ct);
     }
 

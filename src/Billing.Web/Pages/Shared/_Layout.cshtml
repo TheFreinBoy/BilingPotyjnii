@@ -16,6 +16,7 @@
     <title>@ViewData["Title"] · @T["app.name"]</title>
     <link rel="icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if (role == UserRole.Subscriber) { <link rel="stylesheet" href="~/css/push.css" asp-append-version="true" /> }
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
@@ -114,6 +115,7 @@
 </div>
 <partial name="_ConfirmDialog" />
 <script src="~/js/site.js" asp-append-version="true"></script>
+@if (role == UserRole.Subscriber) { <script src="~/js/push.js" asp-append-version="true"></script> }
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -51,6 +51,8 @@
 <div class="grid-2 mt">
     <div class="card">
         <div class="card-head"><h2>@T["cabinet.home.limit"]</h2>@if (l.Enabled) { <span class="badge @(l.Status == LimitStatus.Exceeded ? "badge-danger" : l.Status == LimitStatus.Warning ? "badge-warning" : "badge-success")">@T.Enum(l.Status)</span> }</div>
+        @* Місячний ліміт *@
+        <h3 class="small mb-0">@T["limit.monthly"]</h3>
         @if (l.Enabled)
         {
             <div class="stat-value sm">@l.Percent%</div>
@@ -61,9 +63,23 @@
         {
             <p class="muted">@T["cabinet.home.usedThisMonth", Fmt.Data(l.UsedMb)]</p>
         }
-        <form method="post" asp-page-handler="Limit" class="row">
+        @* Добовий ліміт *@
+        <h3 class="small mb-0">@T["limit.daily"] @if (l.DailyEnabled) { <span class="badge @(l.DailyStatus == LimitStatus.Exceeded ? "badge-danger" : l.DailyStatus == LimitStatus.Warning ? "badge-warning" : "badge-success")">@T.Enum(l.DailyStatus)</span> }</h3>
+        @if (l.DailyEnabled)
+        {
+            <div class="stat-value sm">@l.DailyPercent%</div>
+            <div class="@(l.DailyStatus == LimitStatus.Exceeded ? "meter danger" : l.DailyStatus == LimitStatus.Warning ? "meter warn" : "meter")"><span style="width:@Math.Min(100, l.DailyPercent)%"></span></div>
+            <p class="small muted">@Fmt.Data(l.UsedTodayMb) / @Fmt.Data(l.DailyLimitMb)</p>
+        }
+        else
+        {
+            <p class="muted">@T["limit.usedToday", Fmt.Data(l.UsedTodayMb)]</p>
+        }
+        <form method="post" asp-page="/Cabinet/Usage" asp-page-handler="Limit" class="row">
             <label class="label" for="limit">@T["cabinet.usage.limitMb"]</label>
-            <input id="limit" type="number" name="LimitMb" min="0" max="10000000" step="1" value="@Model.LimitMb" style="max-width:160px" />
+            <input id="limit" type="number" name="LimitMb" min="0" max="10000000" step="1" value="@Model.LimitMb" style="max-width:140px" />
+            <label class="label" for="dlimit">@T["limit.dailyMb"]</label>
+            <input id="dlimit" type="number" name="DailyLimitMb" min="0" max="10000000" step="1" value="@Model.DailyLimitMb" style="max-width:140px" />
             <button class="btn btn-primary" type="submit">@T["action.save"]</button>
         </form>
         <p class="small muted mt mb-0">@T["cabinet.usage.limitHint"]</p>

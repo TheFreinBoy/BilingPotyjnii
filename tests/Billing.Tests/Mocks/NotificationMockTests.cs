@@ -35,7 +35,7 @@ public sealed class NotificationMockTests : IDisposable
         await UseAsync(700);
         await UseAsync(100);
 
-        _t.Sender.Verify(s => s.SendAsync(It.IsAny<OutgoingMessage>(), It.IsAny<CancellationToken>()), Times.Once);
+        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m => m.Channel == NotificationChannel.Sms), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class NotificationMockTests : IDisposable
 
         await UseAsync(850);
 
-        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m => m.Title == "Наближення до ліміту"), It.IsAny<CancellationToken>()), Times.Once);
+        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m => m.Channel == NotificationChannel.Sms && m.Title == "Наближення до ліміту"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -99,6 +99,6 @@ public sealed class NotificationMockTests : IDisposable
         Assert.False(first.Allowed);
         Assert.Equal(ErrorCodes.LimitExceeded, first.Code);
         Assert.False(second.Allowed);
-        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m => m.Title == "Ліміт вичерпано"), It.IsAny<CancellationToken>()), Times.Once);
+        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m => m.Channel == NotificationChannel.Sms && m.Title == "Ліміт вичерпано"), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

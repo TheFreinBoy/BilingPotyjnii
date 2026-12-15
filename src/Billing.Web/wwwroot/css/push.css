@@ -1,0 +1,15 @@
+/* Тости браузерних push-сповіщень (wwwroot/js/push.js) у стилі «Друк і струм». */
+.push-stack { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1000; display: flex; flex-direction: column; gap: .6rem; max-width: min(360px, calc(100vw - 2.5rem)); pointer-events: none; }
+.push-toast { pointer-events: auto; display: flex; flex-direction: column; gap: .2rem; padding: .85rem 1rem .85rem 3rem; position: relative;
+  background: var(--surface, #fff); color: var(--ink, #14161f); border: var(--line, 2px solid #14161f); border-radius: 14px; box-shadow: var(--pop, 4px 4px 0 #14161f);
+  text-decoration: none; transform: translateY(12px) scale(.96); opacity: 0; transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .25s; }
+.push-toast.show { transform: none; opacity: 1; }
+.push-toast::before { content: "🔔"; position: absolute; left: .8rem; top: .8rem; width: 1.6rem; height: 1.6rem; display: grid; place-items: center;
+  background: var(--lime, #c8f03c); border: var(--line, 2px solid #14161f); border-radius: 50%; font-size: .8rem; }
+.push-toast strong { font-weight: 800; }
+.push-toast span { font-size: .88rem; color: var(--muted, #555); }
+.push-toast:hover { transform: translate(-2px, -2px); box-shadow: var(--pop-lg, 6px 6px 0 #14161f); }
+.notif-prefs .row { gap: 1.25rem; flex-wrap: wrap; align-items: center; }
+.notif-prefs .push-browser { margin-top: 1rem; padding-top: 1rem; border-top: 2px dashed var(--ink, #14161f); }
+.badge-push { font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .push-toast { transition: none; } }

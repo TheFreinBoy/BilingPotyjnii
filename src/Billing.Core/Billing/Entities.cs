@@ -54,12 +54,16 @@ public class ChargingRule
     public bool Enabled { get; set; } = true;
 }
 
-/// <summary>Місячний ліміт інтернет-трафіку абонента (Spec #17).</summary>
+/// <summary>Місячний і добовий ліміти інтернет-трафіку абонента (Spec #17). 0 — ліміт вимкнено.</summary>
 public class TrafficLimit
 {
     public int Id { get; set; }
     public int UserId { get; set; }
     public int MonthlyLimitMb { get; set; }
+    public int DailyLimitMb { get; set; }
+    /// <summary>Доба (yyyy-MM-dd, UTC), за яку вже надіслано попередження 80 % / повідомлення про вичерпання.</summary>
+    public string? DailyWarningSentFor { get; set; }
+    public string? DailyExceededSentFor { get; set; }
     /// <summary>Місяць (yyyy-MM), за який уже надіслано попередження 80 %.</summary>
     public string? WarningSentFor { get; set; }
     public string? ExceededSentFor { get; set; }

@@ -18,7 +18,7 @@ public sealed record ConnectResult(Subscription Subscription, Invoice? Invoice, 
 public sealed record TariffInput(
     string Name, string Description, decimal MonthlyPrice, int MinutesIncluded, int SmsIncluded, int DataMbIncluded,
     decimal ExtraMbPrice, decimal ExtraMinutePrice, decimal ExtraSmsPrice, decimal RoamingMbPrice,
-    TariffFocus Focus, SubscriberCategory? TargetCategory, DateTime? EffectiveFrom = null);
+    TariffFocus Focus, SubscriberCategory? TargetCategory, DateTime? EffectiveFrom = null, AccountType? AccountType = null);
 
 public sealed record PeriodEndResult(int Renewed, int Switched, int Failed, int Expired);
 
@@ -31,14 +31,21 @@ public sealed class TariffService(
     TimeProvider clock)
 {
     public static readonly TimeSpan Period = TimeSpan.FromDays(30);
-    public const decimal BudgetThreshold = 150m;
+    public const decimal BudgetThreshold = 200m;
 
     // ---------- Абонент ----------
 
-    public async Task<List<Tariff>> CatalogAsync(SubscriberCategory category, CatalogFilter filter = CatalogFilter.All, CancellationToken ct = default)
+    public Task<List<Tariff>> CatalogAsync(SubscriberCategory category, CatalogFilter filter = CatalogFilter.All, CancellationToken ct = default) =>
+        CatalogAsync(category, filter, null, ct);
+
+    /// <summary>Каталог для абонента: категорія + тип розрахунків (передплата/контракт) + фільтр.</summary>
+    public Task<List<Tariff>> CatalogAsync(User user, CatalogFilter filter = CatalogFilter.All, CancellationToken ct = default) =>
+        CatalogAsync(user.Category, filter, user.AccountType, ct);
+
+    public async Task<List<Tariff>> CatalogAsync(SubscriberCategory category, CatalogFilter filter, AccountType? accountType, CancellationToken ct = default)
     {
         var list = (await db.Tariffs.Where(t => t.IsActive).ToListAsync(ct))
-            .Where(t => t.IsAvailableFor(category));
+            .Where(t => t.IsAvailableFor(category, accountType));
         list = filter switch
         {
             CatalogFilter.Internet => list.Where(t => t.Focus == TariffFocus.Internet || t.DataMbIncluded >= 20 * 1024)
@@ -88,8 +95,8 @@ public sealed class TariffService(
             return new ConnectResult(existing.Subscription, existing, false, true);
 
         var tariff = await GetAsync(tariffId, ct);
-        if (!tariff.IsAvailableFor(user.Category))
-            throw new BillingException(ErrorCodes.TariffUnavailable, "Тариф недоступний для вашої категорії або деактивований.");
+        if (!tariff.IsAvailableFor(user.Category, user.AccountType))
+            throw new BillingException(ErrorCodes.TariffUnavailable, "Тариф недоступний для вашої категорії, типу рахунку або деактивований.");
 
         var active = await ActiveAsync(userId, ct);
         if (active?.TariffId == tariffId)
@@ -393,6 +400,7 @@ public sealed class TariffService(
         t.RoamingMbPrice = i.RoamingMbPrice;
         t.Focus = i.Focus;
         t.TargetCategory = i.TargetCategory;
+        t.AccountType = i.AccountType;
         t.EffectiveFrom = i.EffectiveFrom?.ToUniversalTime() ?? now;
         t.UpdatedAt = now;
     }

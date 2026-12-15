@@ -36,8 +36,12 @@
 
 <div class="grid-3" data-stagger>
     <div class="card highlight" data-tilt>
-        <div class="row"><div class="stat-label">@T["cabinet.home.balance"]</div><span class="spacer"></span>@Icons.Get("bolt")</div>
+        <div class="row"><div class="stat-label">@T["cabinet.home.balance"]</div><span class="badge @(o.User.AccountType == Billing.Core.Accounts.AccountType.Postpaid ? "badge-warning" : "badge-success") account-badge">@T.Enum(o.User.AccountType)</span><span class="spacer"></span>@Icons.Get("bolt")</div>
         <div class="stat-value" data-count>@Fmt.Money(o.User.Balance)</div>
+        @if (o.User.AccountType == Billing.Core.Accounts.AccountType.Postpaid)
+        {
+            <div class="stat-hint">@T["account.creditLimit"]: <strong>@Fmt.Money(o.User.CreditLimit)</strong> · @T["account.available"]: <strong>@Fmt.Money(o.User.AvailableFunds)</strong></div>
+        }
         <div class="stat-hint">@Icons.Get("star") @T["cabinet.home.bonus"]: <strong data-count>@Fmt.Points(o.BonusBalance)</strong></div>
         <div class="row mt">
             <a class="btn btn-light btn-sm" href="/Cabinet/Balance#topup">@Icons.Get("plus") @T["cabinet.action.topup"]</a>

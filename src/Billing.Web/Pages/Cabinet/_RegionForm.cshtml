@@ -1,0 +1,14 @@
+@model Billing.Core.Accounts.User
+@using Billing.Core.Accounts
+@* Регіон обслуговування — окрема форма, що постить на /Cabinet/Region (звіт «Доходи за регіонами»). *@
+<div class="card">
+    <div class="card-head"><h2>@T["field.region"]</h2></div>
+    <form method="post" asp-page="/Cabinet/Region" class="row">
+        <select name="region" aria-label="@T["field.region"]">
+            <option value="">—</option>
+            @foreach (var r in Regions.All) { <option value="@r" selected="@(Model.Region == r)">@r</option> }
+        </select>
+        <button class="btn btn-secondary" type="submit">@T["action.save"]</button>
+    </form>
+    <p class="small muted mt mb-0">@T["region.hint"]</p>
+</div>

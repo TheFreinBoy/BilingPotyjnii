@@ -23,7 +23,7 @@ public sealed record AdminDashboard(
     IReadOnlyList<NamedValue> ByTariff,
     IReadOnlyList<NamedValue> ByChannel);
 
-public enum ReportType { Revenue, Tariffs, Channels, Transactions }
+public enum ReportType { Revenue, Tariffs, Channels, Transactions, Regions }
 
 public sealed record AuditFilter(DateTime? From, DateTime? To, string? Actor, string? Action, int Page = 1, int PageSize = 50);
 
@@ -132,6 +132,8 @@ public sealed class AdminService(IBillingDb db, IAuditLog audit, TimeProvider cl
                     ]).ToList();
                 return new ReportTable($"Канали поповнення {period}", ["Канал", "Кількість", "Сума, грн", "Повернено", "Середній чек, грн"], rows);
             }
+            case ReportType.Regions:
+                return await RegionsReportAsync(tx, period, ct);
             default:
             {
                 var phones = await db.Users.ToDictionaryAsync(u => u.Id, u => u.Phone, ct);
@@ -143,6 +145,32 @@ public sealed class AdminService(IBillingDb db, IAuditLog audit, TimeProvider cl
                 return new ReportTable($"Транзакції {period}", ["ID", "Час (UTC)", "Абонент", "Тип", "Канал", "Сума", "З балансу", "Бонусами", "Статус", "Версія тарифу", "Опис"], rows);
             }
         }
+    }
+
+    /// <summary>
+    /// «Доходи за регіонами»: чистий дохід (поповнення та прямі оплати мінус повернення) за регіоном абонента,
+    /// кількість абонентів регіону та ARPU = чистий дохід / абонентів. Абоненти без регіону — окремим рядком.
+    /// </summary>
+    private async Task<ReportTable> RegionsReportAsync(List<FinancialTransaction> tx, string period, CancellationToken ct)
+    {
+        const string none = "Не вказано";
+        var users = await db.Users.Where(u => u.Role == UserRole.Subscriber).Select(u => new { u.Id, u.Region }).ToListAsync(ct);
+        var regionOf = users.ToDictionary(u => u.Id, u => string.IsNullOrWhiteSpace(u.Region) ? none : u.Region!);
+        var rows = regionOf.Values.Distinct()
+            .Select(region =>
+            {
+                var mine = tx.Where(t => regionOf.GetValueOrDefault(t.UserId) == region).ToList();
+                var gross = mine.Where(IsRevenue).Sum(t => t.Amount);
+                var refunds = mine.Where(t => t.Type == TransactionType.Refund).Sum(t => t.Amount);
+                var count = regionOf.Values.Count(r => r == region);
+                var net = gross - refunds;
+                return (Region: region, Count: count, Gross: gross, Refunds: refunds, Net: net, Arpu: count == 0 ? 0 : Money.Round(net / count));
+            })
+            .OrderByDescending(r => r.Net).ThenBy(r => r.Region == none).ThenBy(r => r.Region, StringComparer.Ordinal)
+            .Select(r => (IReadOnlyList<object?>)[r.Region, r.Count, r.Gross, r.Refunds, r.Net, r.Arpu])
+            .ToList();
+        return new ReportTable($"Доходи за регіонами {period}",
+            ["Регіон", "Абонентів", "Поповнення та оплати, грн", "Повернення, грн", "Чистий дохід, грн", "ARPU, грн"], rows);
     }
 
     public void RecordExport(Actor actor, ReportType type, string format, DateTime from, DateTime to) =>
@@ -217,8 +245,53 @@ public sealed class AdminService(IBillingDb db, IAuditLog audit, TimeProvider cl
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task<List<User>> SubscribersAsync(CancellationToken ct = default) =>
-        await db.Users.Where(u => u.Role == UserRole.Subscriber).OrderBy(u => u.Phone).ToListAsync(ct);
+    public Task<List<User>> SubscribersAsync(CancellationToken ct = default) => SubscribersAsync(null, null, ct);
+
+    /// <summary>Абоненти з фільтром за регіоном і типом розрахунків.</summary>
+    public async Task<List<User>> SubscribersAsync(string? region, AccountType? accountType, CancellationToken ct = default)
+    {
+        var q = db.Users.Where(u => u.Role == UserRole.Subscriber);
+        if (!string.IsNullOrWhiteSpace(region)) q = q.Where(u => u.Region == region);
+        if (accountType is not null) q = q.Where(u => u.AccountType == accountType);
+        return await q.OrderBy(u => u.Phone).ToListAsync(ct);
+    }
+
+    /// <summary>Регіон обслуговування (абонент сам у профілі). null — не вказано.</summary>
+    public async Task SetRegionAsync(int userId, string? region, Actor actor, CancellationToken ct = default)
+    {
+        var u = await db.Users.FirstOrDefaultAsync(x => x.Id == userId && x.Role == UserRole.Subscriber, ct)
+                ?? throw new NotFoundException(ErrorCodes.UserNotFound, "Абонента не знайдено.");
+        region = string.IsNullOrWhiteSpace(region) ? null : region.Trim();
+        if (region is not null && !Regions.IsValid(region))
+            throw new ValidationException(ErrorCodes.InvalidSettings, "Невідомий регіон.");
+        if (u.Region == region) return;
+        audit.Record(actor, AuditActions.AccountChanged, nameof(User), userId, $"регіон {u.Region ?? "—"} → {region ?? "—"}");
+        u.Region = region;
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Тип розрахунків (передплата/контракт), кредитний ліміт і регіон абонента. Зміна фіксується в аудиті.</summary>
+    public async Task SetAccountAsync(int userId, AccountType type, decimal creditLimit, string? region, Actor actor, CancellationToken ct = default)
+    {
+        var u = await db.Users.FirstOrDefaultAsync(x => x.Id == userId && x.Role == UserRole.Subscriber, ct)
+                ?? throw new NotFoundException(ErrorCodes.UserNotFound, "Абонента не знайдено.");
+        region = string.IsNullOrWhiteSpace(region) ? null : region.Trim();
+        if (region is not null && !Regions.IsValid(region))
+            throw new ValidationException(ErrorCodes.InvalidSettings, "Невідомий регіон.");
+        if (type == AccountType.Prepaid) creditLimit = 0;
+        if (creditLimit < 0 || creditLimit > 50_000 || decimal.Round(creditLimit, 2) != creditLimit)
+            throw new ValidationException(ErrorCodes.InvalidSettings, "Кредитний ліміт: від 0 до 50 000 грн.");
+        if (u.Balance < -creditLimit)
+            throw new BillingException(ErrorCodes.InvalidSettings,
+                $"Борг {Money.Format(-u.Balance)} перевищує новий кредитний ліміт — спершу поповніть рахунок.");
+        var before = $"{u.AccountType}, кредит {u.CreditLimit.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {u.Region ?? "—"}";
+        u.AccountType = type;
+        u.CreditLimit = creditLimit;
+        u.Region = region;
+        audit.Record(actor, AuditActions.AccountChanged, nameof(User), userId,
+            $"{before} → {type}, кредит {creditLimit.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {region ?? "—"}");
+        await db.SaveChangesAsync(ct);
+    }
 
     public async Task SetBlockedAsync(int userId, bool blocked, Actor actor, CancellationToken ct = default)
     {
