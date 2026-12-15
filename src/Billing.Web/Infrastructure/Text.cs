@@ -52,6 +52,14 @@ public sealed class Text
 
     public string Enum<T>(T value) where T : struct, System.Enum => this[$"enum.{typeof(T).Name}.{value}"];
 
+    /// <summary>Переклад для конкретної мови без запасних варіантів (null, якщо немає).</summary>
+    public string? Get(string culture, string key) =>
+        _byCulture.TryGetValue(culture, out var d) && d.TryGetValue(key, out var v) ? v : null;
+
+    /// <summary>Пояснення рекомендації мовою інтерфейсу (ключі reco.reason.*).</summary>
+    public string Reason(IEnumerable<Billing.Core.Recommendations.ReasonPart> parts) =>
+        Billing.Core.Recommendations.ReasonPart.Join(parts, key => Get(Culture, key) ?? Get(DefaultCulture, key), Fmt.Money);
+
     public bool Has(string key) => _byCulture[DefaultCulture].ContainsKey(key);
 
     public IReadOnlyCollection<string> Keys(string culture) => _byCulture[culture].Keys;

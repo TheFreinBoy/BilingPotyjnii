@@ -1,4 +1,5 @@
 using Billing.Core.Administration;
+using Billing.Core.Common;
 using Billing.Core.Payments;
 using Billing.Core.Support;
 using Billing.Web.Infrastructure;
@@ -58,4 +59,35 @@ public class SubscriberModel(SupportService support) : AppPage
         var table = new ReportTable($"Subscriber {c.Phone}", ["section", "key", "value", "time_utc", "details"], rows);
         return File(TableExport.ToCsv(table), "text/csv; charset=utf-8", $"subscriber-{c.Id}.csv");
     }
+
+    /// <summary>PDF-версія картки (NFR-P-3, Spec #25): ті самі whitelisted-поля, мовою інтерфейсу.</summary>
+    public async Task<IActionResult> OnGetPdfAsync([FromServices] IPdfRenderer pdf, [FromServices] TimeProvider clock)
+    {
+        try { await LoadAsync(); }
+        catch (Billing.Core.Common.NotFoundException) { return NotFound(); }
+        var c = Card;
+        string S(string key) => T["staff2.card.section." + key];
+        var rows = new List<IReadOnlyList<object?>>
+        {
+            Row(S("profile"), T["staff2.card.phone"], Fmt.Phone(c.Phone)),
+            Row(S("profile"), T["staff2.card.category"], T.Enum(c.Category)),
+            Row(S("profile"), T["support.col.balance"], Fmt.Money(c.Balance)),
+            Row(S("profile"), T["support.bonus"], Fmt.Points(c.BonusBalance)),
+            Row(S("profile"), T["support.col.tariff"], c.TariffName ?? "—", c.TariffEndAt is null ? null : $"{T["support.until"]} {Fmt.Date(c.TariffEndAt)}"),
+            Row(S("remaining"), T["staff2.card.data"], Fmt.Data(c.Remaining.DataMb)),
+            Row(S("remaining"), T["staff2.card.minutes"], c.Remaining.Minutes),
+            Row(S("remaining"), "SMS", c.Remaining.Sms),
+        };
+        rows.AddRange(c.Payments.Select(p => Row(S("payments"), T.Enum(p.Type), Fmt.Money(p.Amount), Fmt.DateTime(p.CreatedAt), p.Description)));
+        rows.AddRange(c.Usage.Select(u => Row(S("usage"), T.Enum(u.Kind), u.Amount, Fmt.DateTime(u.OccurredAt), u.Details)));
+        rows.AddRange(c.Tickets.Select(t => Row(S("tickets"), T.Enum(t.Status), $"№{t.Id}", Fmt.DateTime(t.CreatedAt), t.Subject)));
+        var table = new ReportTable(c.Name,
+            [T["staff2.card.col.section"], T["staff2.card.col.key"], T["staff2.card.col.value"], T["staff2.card.col.time"], T["staff2.card.col.details"]], rows);
+        var now = Fmt.Local(clock.Now());
+        var bytes = pdf.Render(table, new PdfMeta(T["staff2.card.title", c.Name], Fmt.Phone(c.Phone), now, T["staff2.pdf.generated"], T["staff2.pdf.page"]));
+        return File(bytes, "application/pdf", $"subscriber-{c.Id}-{now:yyyyMMdd}.pdf");
+    }
+
+    private static IReadOnlyList<object?> Row(string section, string key, object? value, string? time = null, string? details = null) =>
+        [section, key, value, time, details];
 }

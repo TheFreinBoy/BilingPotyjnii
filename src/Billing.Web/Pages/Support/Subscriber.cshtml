@@ -4,6 +4,11 @@
     var c = Model.Card;
     ViewData["Title"] = c.Name;
     string TabCls(string t) => Model.Tab == t ? "active" : "";
+    string EventStatus(Billing.Core.Support.CardEvent e)
+    {
+        var key = (e.Kind == "payment" ? "enum.AttemptStatus." : "enum.SubscriptionStatus.") + e.Status;
+        return T.Has(key) ? T[key] : e.Status ?? "";
+    }
 }
 @section Head { <link rel="stylesheet" href="~/css/staff.css" asp-append-version="true" /> }
 <div class="page-head">
@@ -14,7 +19,8 @@
     </div>
     <div class="actions no-print">
         <a class="btn btn-secondary" href="?id=@c.Id&handler=Csv">CSV</a>
-        <button type="button" class="btn btn-secondary" data-print>PDF / @T["support.print"]</button>
+        <a class="btn btn-secondary" href="?id=@c.Id&handler=Pdf">PDF</a>
+        <button type="button" class="btn btn-secondary" data-print>@T["support.print"]</button>
     </div>
 </div>
 
@@ -103,7 +109,7 @@ else if (Model.Tab == "events")
             {
                 <li>
                     <div class="row"><span class="badge badge-primary">@T[$"support.event.{e.Kind}"]</span>
-                        @if (e.Status is not null) { <span class="badge @(e.Status is "Failed" or "Cancelled" ? "badge-danger" : e.Status is "Succeeded" or "Active" ? "badge-success" : "badge-muted")">@e.Status</span> }
+                        @if (e.Status is not null) { <span class="badge @(e.Status is "Failed" or "Cancelled" ? "badge-danger" : e.Status is "Succeeded" or "Active" ? "badge-success" : "badge-muted")">@EventStatus(e)</span> }
                         <span class="small muted">@Fmt.DateTime(e.At)</span></div>
                     <div>@e.Text</div>
                 </li>

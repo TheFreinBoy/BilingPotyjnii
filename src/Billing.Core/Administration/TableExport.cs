@@ -23,6 +23,9 @@ public static class TableExport
     private static string Escape(string s) =>
         s.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{s.Replace("\"", "\"\"")}\"" : s;
 
+    /// <summary>Значення клітинки для текстових форматів (CSV, PDF): інваріантна культура.</summary>
+    public static string FormatCell(object? v) => Format(v);
+
     private static string Format(object? v) => v switch
     {
         null => "",

@@ -30,6 +30,7 @@ builder.Services.AddSingleton(sp =>
 builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
     o.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(System.Text.Unicode.UnicodeRanges.All));
 builder.Services.AddSingleton<Text>();
+builder.Services.AddSingleton<Billing.Core.Notifications.ITextLocalizer, TextLocalizer>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SignInHelper>();
 builder.Services.AddScoped<SecurityStampValidator>();

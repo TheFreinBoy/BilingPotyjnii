@@ -19,19 +19,19 @@
         <div class="stack">
             <div class="field">
                 <div class="row"><label for="s-data">@T["enum.UsageKind.Data"]</label><span class="spacer"></span><strong data-show="DataMb" data-unit="gb" data-label="@T["cabinet.unit.gb"]"></strong></div>
-                <input id="s-data" type="range" name="DataMb" min="0" max="102400" step="512" value="@p.DataMb" />
+                <input id="s-data" type="range" name="DataMb" min="0" max="@RecommendationsModel.MaxDataMb" step="512" value="@p.DataMb" />
             </div>
             <div class="field">
                 <div class="row"><label for="s-min">@T["enum.UsageKind.Voice"]</label><span class="spacer"></span><strong data-show="Minutes" data-label="@T["cabinet.unit.min"]"></strong></div>
-                <input id="s-min" type="range" name="Minutes" min="0" max="3000" step="10" value="@p.Minutes" />
+                <input id="s-min" type="range" name="Minutes" min="0" max="@RecommendationsModel.MaxMinutes" step="10" value="@p.Minutes" />
             </div>
             <div class="field">
                 <div class="row"><label for="s-sms">SMS</label><span class="spacer"></span><strong data-show="Sms" data-label="SMS"></strong></div>
-                <input id="s-sms" type="range" name="Sms" min="0" max="1000" step="10" value="@p.Sms" />
+                <input id="s-sms" type="range" name="Sms" min="0" max="@RecommendationsModel.MaxSms" step="5" value="@p.Sms" />
             </div>
             <div class="field">
-                <div class="row"><label for="s-roam">@T["enum.UsageKind.RoamingData"]</label><span class="spacer"></span><strong data-show="RoamingMb" data-label="@T["cabinet.unit.mb"]"></strong></div>
-                <input id="s-roam" type="range" name="RoamingMb" min="0" max="5000" step="50" value="@p.RoamingMb" />
+                <div class="row"><label for="s-roam">@T["enum.UsageKind.RoamingData"]</label><span class="spacer"></span><strong data-show="RoamingMb" data-unit="gb" data-label="@T["cabinet.unit.gb"]"></strong></div>
+                <input id="s-roam" type="range" name="RoamingMb" min="0" max="@RecommendationsModel.MaxRoamingMb" step="128" value="@p.RoamingMb" />
             </div>
         </div>
         <p class="small muted mt mb-0">@T["cabinet.reco.live"]</p>
@@ -53,7 +53,7 @@
                         <dt>@T["cabinet.reco.subscription"]</dt><dd>@Fmt.Money(r.Cost.Subscription)</dd>
                         <dt>@T["cabinet.reco.extra"]</dt><dd>@Fmt.Money(r.Cost.ExtraData + r.Cost.ExtraVoice + r.Cost.ExtraSms + r.Cost.Roaming)</dd>
                     </dl>
-                    <p class="small muted mb-0">@r.Reason</p>
+                    <p class="small muted mb-0">@T.Reason(r.Reasons)</p>
                     @if (!r.IsCurrent) { <div class="foot"><a class="btn btn-secondary btn-block" href="/Cabinet/Tariffs?highlight=@r.Tariff.Id#t@(r.Tariff.Id)">@T["cabinet.reco.choose"]</a></div> }
                 </div>
             }
