@@ -35,7 +35,14 @@
         <form method="post" asp-page="/Account/Register" asp-page-handler="Complete" asp-route-via="@Model.Via" class="stack">
             <input type="hidden" name="Phone" value="@Model.Phone" />
             <input type="hidden" name="Email" value="@Model.Email" />
-            <div class="alert alert-info small">@T["auth.codeSent", (Model.ByEmail ? Model.Email : Model.Phone) ?? ""] <a href="/Dev/Sms" target="_blank">@T["auth.openSms"]</a></div>
+            @if (Model.ByEmail)
+            {
+                <div class="alert alert-info small">@T["auth2.codesSentBoth", Model.Email ?? "", Fmt.Phone(Model.Phone ?? "")] <a href="/Dev/Sms" target="_blank">@T["auth.openSms"]</a></div>
+            }
+            else
+            {
+                <div class="alert alert-info small">@T["auth.codeSent", Model.Phone ?? ""] <a href="/Dev/Sms" target="_blank">@T["auth.openSms"]</a></div>
+            }
             @if (Model.ByEmail)
             {
                 <dl class="kv small"><dt>@T["field.email"]</dt><dd>@Model.Email</dd><dt>@T["field.phone"]</dt><dd>@Fmt.Phone(Model.Phone ?? "")</dd></dl>
@@ -44,6 +51,14 @@
                 <label for="code">@(Model.ByEmail ? T["field.emailCode"] : T["field.code"])</label>
                 <input id="code" class="code-input" name="Code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required autofocus />
             </div>
+            @if (Model.ByEmail)
+            {
+                <div class="field">
+                    <label for="smsCode">@T["auth2.smsCode"]</label>
+                    <input id="smsCode" class="code-input" name="SmsCode" inputmode="numeric" maxlength="6" autocomplete="off" required />
+                    <span class="hint">@T["auth2.smsCodeHint"]</span>
+                </div>
+            }
             <div class="field">
                 <label for="name">@T["field.name"]</label>
                 <input id="name" name="Name" value="@Model.Name" autocomplete="name" required maxlength="100" />
@@ -59,7 +74,7 @@
                 <span class="hint">@T["auth.passwordHint"]</span>
             </div>
             <button class="btn btn-primary btn-block" type="submit">@T["auth.register.submit"]</button>
-            <button class="btn btn-ghost btn-sm" type="submit" asp-page="/Account/Register" asp-page-handler="RequestCode" asp-route-via="@Model.Via" formnovalidate>@T["auth.resendCode"]</button>
+            <button class="btn btn-ghost btn-sm" type="submit" asp-page="/Account/Register" asp-page-handler="RequestCode" asp-route-via="@Model.Via" formnovalidate>@(Model.ByEmail ? T["auth2.resendBoth"] : T["auth.resendCode"])</button>
         </form>
     }
     <hr class="divider" />

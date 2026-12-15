@@ -68,6 +68,44 @@ public class AccountPoliciesTests
     }
 
     [Fact]
+    public void PasswordHasher_Hash_IsBcrypt()
+    {
+        var hash = PasswordHasher.Hash("Secret123");
+
+        Assert.StartsWith("$2", hash);
+        Assert.False(PasswordHasher.NeedsRehash(hash));
+    }
+
+    [Fact]
+    public void PasswordHasher_LegacyPbkdf2_StillVerifiesAndNeedsRehash()
+    {
+        var legacy = PasswordHasher.HashLegacyPbkdf2("Secret123", iterations: 1_000);
+
+        Assert.True(PasswordHasher.Verify("Secret123", legacy));
+        Assert.False(PasswordHasher.Verify("Secret124", legacy));
+        Assert.True(PasswordHasher.NeedsRehash(legacy));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("garbage")]
+    [InlineData("pbkdf2$x$y$z")]
+    [InlineData("$2a$10$tooshort")]
+    public void PasswordHasher_MalformedHash_NotVerified(string stored)
+    {
+        Assert.False(PasswordHasher.Verify("Secret123", stored));
+    }
+
+    [Fact]
+    public void PhoneNumber_DeletedRange_RejectedAndPlaceholderUnique()
+    {
+        Assert.False(PhoneNumber.TryNormalize("+380001234567", out _));
+        Assert.Equal("+380000000042", PhoneNumber.DeletedPlaceholder(42));
+        Assert.Equal(13, PhoneNumber.DeletedPlaceholder(9_999_999).Length);
+        Assert.NotEqual(PhoneNumber.DeletedPlaceholder(1), PhoneNumber.DeletedPlaceholder(10));
+    }
+
+    [Fact]
     public void PasswordHasher_SamePassword_DifferentSalt()
     {
         Assert.NotEqual(PasswordHasher.Hash("Secret123"), PasswordHasher.Hash("Secret123"));
