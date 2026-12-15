@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using System.Globalization;
 using System.Reflection;
 using Billing.Core.Notifications;
@@ -91,6 +92,12 @@ builder.Services.AddSwaggerGen(o =>
 });
 
 var app = builder.Build();
+
+// За реверс-проксі (nginx на тому ж сервері): справжня схема (https) та IP клієнта з X-Forwarded-*.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+});
 
 using (var scope = app.Services.CreateScope())
     await DbSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<BillingDbContext>(), TimeProvider.System);
