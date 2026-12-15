@@ -61,6 +61,17 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.Staff, p => p.RequireRole("Support", "Admin"))
     .AddPolicy(Policies.Admin, p => p.RequireRole("Admin"));
 
+// NFR-P-1: стиснення текстових відповідей (HTML, CSS, JS, SVG, JSON) — Brotli або Gzip.
+builder.Services.AddResponseCompression(o =>
+{
+    o.EnableForHttps = true;
+    o.Providers.Add<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProvider>();
+    o.Providers.Add<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProvider>();
+    o.MimeTypes = Microsoft.AspNetCore.ResponseCompression.ResponseCompressionDefaults.MimeTypes.Concat(["image/svg+xml"]);
+});
+builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProviderOptions>(o => o.Level = System.IO.Compression.CompressionLevel.Fastest);
+builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProviderOptions>(o => o.Level = System.IO.Compression.CompressionLevel.Fastest);
+
 builder.Services.AddRazorPages(o =>
 {
     o.Conventions.AuthorizeFolder("/Cabinet", Policies.Subscriber);
@@ -132,6 +143,7 @@ app.Use(async (ctx, next) =>
     await next();
 });
 app.UseMiddleware<MonitoringMiddleware>();
+app.UseResponseCompression();
 app.UseStaticFiles();
 app.UseRequestLocalization();
 app.UseRouting();

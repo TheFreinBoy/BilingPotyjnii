@@ -60,6 +60,29 @@ public class BillingDbContext(DbContextOptions<BillingDbContext> options) : DbCo
     }
 
 
+    /// <summary>
+    /// SQLite допускає лише одного записувача. Без черги паралельні SaveChanges отримують SQLITE_BUSY,
+    /// і драйвер повторює спроби з паузами — звідси хвости в секунди (див. docs/nfr-measurements.md).
+    /// Асинхронний «шлагбаум» на процес ставить записи в чергу без сну й повторів.
+    /// </summary>
+    private static readonly SemaphoreSlim WriteGate = new(1, 1);
+
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        if (!ChangeTracker.HasChanges()) return 0;
+        await WriteGate.WaitAsync(cancellationToken);
+        try { return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken); }
+        finally { WriteGate.Release(); }
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        if (!ChangeTracker.HasChanges()) return 0;
+        WriteGate.Wait();
+        try { return base.SaveChanges(acceptAllChangesOnSuccess); }
+        finally { WriteGate.Release(); }
+    }
+
     protected override void OnModelCreating(ModelBuilder m)
     {
         m.Entity<User>(e =>
