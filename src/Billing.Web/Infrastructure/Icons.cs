@@ -5,6 +5,13 @@ namespace Billing.Web.Infrastructure;
 /// <summary>Власний набір лінійних SVG-іконок 24×24 (без зовнішніх бібліотек і шрифтів).</summary>
 public static class Icons
 {
+    /// <summary>Знак «Білінг Потужний»: дві смуги сигналу переходять у блискавку (заливка currentColor).</summary>
+    public static IHtmlContent Logo(string cls = "logo-glyph") => new HtmlString(
+        $"<svg class=\"{cls}\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\" fill=\"currentColor\">" +
+        "<rect x=\"9\" y=\"38\" width=\"8\" height=\"16\" rx=\"3\"/>" +
+        "<rect x=\"20\" y=\"28\" width=\"8\" height=\"26\" rx=\"3\"/>" +
+        "<path d=\"M46 6 31 35h11l-6 23 20-32H44l6-20z\"/></svg>");
+
     private static readonly Dictionary<string, string> Paths = new()
     {
         ["home"] = "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",

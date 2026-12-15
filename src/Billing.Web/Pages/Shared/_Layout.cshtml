@@ -14,7 +14,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] · @T["app.name"]</title>
-    <link rel="icon" href="~/favicon.ico" />
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Head", required: false)
 </head>
@@ -24,7 +25,7 @@
 <div class="app">
     <aside class="sidebar" aria-label="@T["layout.navigation"]">
         <a class="brand" href="/">
-            <span class="brand-mark" aria-hidden="true">@Icons.Get("bolt")</span>
+            <span class="brand-mark" aria-hidden="true">@Icons.Logo()</span>
             <span>@T["app.name"]<small>@T["app.tagline"]</small></span>
         </a>
         <nav class="nav">

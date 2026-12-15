@@ -76,6 +76,7 @@ p { margin: 0 0 .75rem; }
 .brand-mark { width: 42px; height: 42px; border-radius: 12px; background: var(--lime); color: var(--ink); display: grid; place-items: center; border: 2px solid #fff; box-shadow: 3px 3px 0 #fff; transition: transform .4s var(--bounce); flex: none; }
 .brand:hover .brand-mark { transform: rotate(-12deg) scale(1.06); }
 .brand-mark .ico { width: 24px; height: 24px; stroke-width: 2.2; fill: var(--ink); }
+.brand-mark .logo-glyph { width: 28px; height: 28px; }
 .brand small { display: block; font-weight: 400; color: #a9a699; font-size: .74rem; font-family: var(--font); }
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav-title { font-size: .68rem; text-transform: uppercase; letter-spacing: .14em; color: #a3a091; padding: .9rem .75rem .3rem; font-weight: 700; }

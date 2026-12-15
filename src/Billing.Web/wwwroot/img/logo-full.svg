@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" role="img" aria-label="Білінг Потужний">
+  <rect x="6" y="6" width="64" height="64" rx="17" fill="#14161f" transform="translate(4 4)"/>
+  <rect x="6" y="6" width="64" height="64" rx="17" fill="#c8f03c" stroke="#14161f" stroke-width="3"/>
+  <rect x="16" y="44" width="8" height="16" rx="3" fill="#14161f"/>
+  <rect x="27" y="34" width="8" height="26" rx="3" fill="#14161f"/>
+  <path d="M52 12 37 41h11l-6 22 20-32H50l6-19z" fill="#14161f"/>
+  <circle cx="60" cy="60" r="3.5" fill="#ff7a59"/>
+  <text x="88" y="38" font-family="Bahnschrift, 'DIN Alternate', 'Arial Narrow', Arial, sans-serif" font-size="17" font-weight="600" fill="#5c5a52" letter-spacing="3">БІЛІНГ</text>
+  <text x="86" y="66" font-family="Bahnschrift, 'DIN Alternate', 'Arial Narrow', Arial, sans-serif" font-size="32" font-weight="700" fill="#14161f" letter-spacing="1">ПОТУЖНИЙ</text>
+</svg>

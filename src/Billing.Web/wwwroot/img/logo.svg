@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Білінг Потужний">
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#14161f"/>
+  <rect x="11" y="38" width="7" height="14" rx="2.5" fill="#c8f03c"/>
+  <rect x="21" y="29" width="7" height="23" rx="2.5" fill="#c8f03c"/>
+  <path d="M45 9 31 35h10l-5 20 18-29H43.5L49 9z" fill="#c8f03c" stroke="#14161f" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="51" cy="51" r="3.2" fill="#ff7a59"/>
+</svg>
