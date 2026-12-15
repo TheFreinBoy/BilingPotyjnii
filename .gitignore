@@ -10,3 +10,5 @@ TestResults/
 coverage-report/
 # Вихідні документи звітів (не публікуються в репозиторій)
 *.docx
+tools/LoadTest/bin/
+tools/LoadTest/obj/
