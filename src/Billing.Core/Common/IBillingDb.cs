@@ -33,6 +33,7 @@ public interface IBillingDb
     DbSet<BonusExchangeOffer> BonusExchangeOffers { get; }
     DbSet<Invoice> Invoices { get; }
     DbSet<PaymentAttempt> PaymentAttempts { get; }
+    DbSet<CryptoInvoice> CryptoInvoices { get; }
     DbSet<FinancialTransaction> Transactions { get; }
     DbSet<PromoCode> PromoCodes { get; }
     DbSet<PromoRedemption> PromoRedemptions { get; }

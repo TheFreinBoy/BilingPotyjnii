@@ -85,6 +85,11 @@ else if (i.Status == InvoiceStatus.Pending && last?.Status == AttemptStatus.Fail
                     </div>
                     <hr class="divider" />
                 }
+                @if (Model.Crypto is not null)
+                {
+                    <a class="btn btn-primary btn-block" href="/gateway/crypto/@Model.Crypto.Id">@T["crypto.open", Model.Crypto.Asset]</a>
+                    <hr class="divider" />
+                }
                 <p class="small muted">@T["cabinet.invoice.gatewayHint"]</p>
                 <div class="stack">
                     @foreach (var c in InvoiceModel.GatewayChannels)

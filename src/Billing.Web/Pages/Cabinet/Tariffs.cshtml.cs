@@ -19,7 +19,7 @@ public class TariffsModel(TariffService tariffs, ProfileService profiles) : AppP
     private async Task LoadAsync()
     {
         Me = await profiles.GetAsync(UserId);
-        Items = await tariffs.CatalogAsync(Me.Category, Filter);
+        Items = await tariffs.CatalogAsync(Me, Filter);
         Active = await tariffs.ActiveAsync(UserId);
         Scheduled = await tariffs.ScheduledAsync(UserId);
     }

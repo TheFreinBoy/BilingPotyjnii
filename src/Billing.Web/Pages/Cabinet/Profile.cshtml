@@ -66,6 +66,7 @@
             </dl>
             <p class="small muted mt mb-0">@T["cabinet.profile.categoryHint"]</p>
         </div>
+        <partial name="_RegionForm" model="Model.Me" />
         <div class="card">
             <div class="card-head"><h2>@T["cabinet.profile.password"]</h2></div>
             <form method="post" asp-page="/Cabinet/Profile" asp-page-handler="Password" class="stack">

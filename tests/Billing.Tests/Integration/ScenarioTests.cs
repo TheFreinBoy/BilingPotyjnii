@@ -101,7 +101,7 @@ public sealed class ScenarioTests : IDisposable
         await using var fresh = _t.NewContext();
         Assert.Equal(1, await fresh.Transactions.CountAsync());
         Assert.Equal(2, await fresh.PaymentAttempts.CountAsync(a => a.InvoiceId == invoice.Id));
-        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m => m.Title == "Оплата неуспішна"), It.IsAny<CancellationToken>()), Times.Once);
+        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m => m.Channel == NotificationChannel.Sms && m.Title == "Оплата неуспішна"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public sealed class ScenarioTests : IDisposable
         Assert.Equal(1, result.Failed);
         Assert.Equal(10m, await BalanceAsync(user.Id));
         Assert.Equal(SubscriptionStatus.Archived, (await _t.NewContext().Subscriptions.SingleAsync()).Status);
-        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m => m.Title == "Не вдалося продовжити тариф"), It.IsAny<CancellationToken>()), Times.Once);
+        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m => m.Channel == NotificationChannel.Sms && m.Title == "Не вдалося продовжити тариф"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -402,7 +402,7 @@ public sealed class ScenarioTests : IDisposable
         Assert.Equal(2, saved.Level);
         Assert.True(await fresh.Notifications.AnyAsync(n => n.UserId == admin.Id && n.Type == "ticket_escalated"));
         Assert.True(await fresh.Notifications.AnyAsync(n => n.UserId == subscriber.Id && n.Type == NotificationTypes.TicketResolved));
-        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m => m.Recipient == subscriber.Phone && m.Title == "Звернення вирішено"), It.IsAny<CancellationToken>()), Times.Once);
+        _t.Sender.Verify(s => s.SendAsync(It.Is<OutgoingMessage>(m => m.Channel == NotificationChannel.Sms && m.Recipient == subscriber.Phone && m.Title == "Звернення вирішено"), It.IsAny<CancellationToken>()), Times.Once);
         Assert.True(await fresh.Audit.CountAsync(a => a.EntityType == "Ticket") >= 3);
     }
 

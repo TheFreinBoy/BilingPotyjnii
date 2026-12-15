@@ -30,7 +30,7 @@
                     var code = System.Text.RegularExpressions.Regex.Match(m.Body, @"\b\d{6}\b").Value;
                     <tr>
                         <td class="nowrap">@Fmt.DateTime(m.CreatedAt)</td>
-                        <td><span class="badge badge-info">@m.Channel</span></td>
+                        <td><span class="badge @(m.Channel switch { Billing.Core.Notifications.NotificationChannel.Push => "badge-warning badge-push", Billing.Core.Notifications.NotificationChannel.Email => "badge-primary", _ => "badge-info" })">@(m.Channel == Billing.Core.Notifications.NotificationChannel.Push ? "🔔 Push" : m.Channel.ToString())</span></td>
                         <td class="mono nowrap">@m.Recipient</td>
                         <td><strong>@m.Title</strong><br /><span class="muted">@m.Body</span></td>
                         <td>@if (code.Length == 6) { <button type="button" class="btn btn-secondary btn-sm mono" data-copy="@code" data-copied="✓ @code">@code</button> }</td>

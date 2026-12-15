@@ -47,7 +47,7 @@ public sealed class RecommendationService(IBillingDb db, NotificationService not
         var user = await db.Users.FindAsync([userId], ct) ?? throw new NotFoundException(ErrorCodes.UserNotFound, "Абонента не знайдено.");
         var current = await db.Subscriptions.Include(s => s.Tariff)
             .FirstOrDefaultAsync(s => s.UserId == userId && s.Status == SubscriptionStatus.Active, ct);
-        var tariffs = (await db.Tariffs.Where(t => t.IsActive).ToListAsync(ct)).Where(t => t.IsAvailableFor(user.Category)).ToList();
+        var tariffs = (await db.Tariffs.Where(t => t.IsActive).ToListAsync(ct)).Where(t => t.IsAvailableFor(user.Category, user.AccountType)).ToList();
         decimal? currentCost = current?.Tariff is { } ct0 ? PriceCalculator.MonthlyCost(ct0, profile).Total : null;
         return Rank(tariffs, profile, current?.TariffId, currentCost).Take(Count).ToList();
     }
@@ -94,7 +94,7 @@ public sealed class RecommendationService(IBillingDb db, NotificationService not
                 continue;
             var profile = await ProfileAsync(user.Id, ct);
             var currentCost = PriceCalculator.MonthlyCost(sub.Tariff!, profile).Total;
-            var best = Rank(tariffs.Where(t => t.IsAvailableFor(user.Category) && t.Id != sub.TariffId), profile, sub.TariffId, currentCost).FirstOrDefault();
+            var best = Rank(tariffs.Where(t => t.IsAvailableFor(user.Category, user.AccountType) && t.Id != sub.TariffId), profile, sub.TariffId, currentCost).FirstOrDefault();
             if (best is null || best.Cost.Total > currentCost * 0.9m) continue;
             await notifications.NotifyAsync(user, NotificationTypes.BetterTariff, new Dictionary<string, object?>
             {

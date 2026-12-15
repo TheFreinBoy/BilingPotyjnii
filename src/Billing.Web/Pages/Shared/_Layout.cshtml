@@ -17,6 +17,7 @@
     <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" />
     <link rel="alternate icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if (role == UserRole.Subscriber) { <link rel="stylesheet" href="~/css/push.css" asp-append-version="true" /> }
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
@@ -111,6 +112,7 @@
 </div>
 <partial name="_ConfirmDialog" />
 <script src="~/js/site.js" asp-append-version="true"></script>
+@if (role == UserRole.Subscriber) { <script src="~/js/push.js" asp-append-version="true"></script> }
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

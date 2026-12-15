@@ -28,6 +28,9 @@
         <div class="field"><label for="c">@T["admin.tariffs.category"]</label>
             <select id="c" name="TargetCategory"><option value="">@T["admin.tariffs.allCategories"]</option>
                 @foreach (var c in Enum.GetValues<SubscriberCategory>()) { <option value="@c" selected="@(Model.TargetCategory == c)">@T.Enum(c)</option> }</select></div>
+        <div class="field"><label for="at">@T["field.accountType"]</label>
+            <select id="at" name="AccountType"><option value="">@T["account.allTypes"]</option>
+                @foreach (var at in Enum.GetValues<AccountType>()) { <option value="@at" selected="@(Model.AccountType == at)">@T.Enum(at)</option> }</select></div>
         <div class="field"><label for="ef">@T["admin.tariffs.effective"]</label><input id="ef" name="EffectiveFrom" type="date" value="@Model.EffectiveFrom?.ToString("yyyy-MM-dd")" /></div>
     </div>
     <div class="row mt"><button class="btn btn-primary" type="submit">@T["action.save"]</button><a class="btn btn-ghost" href="/Admin/Tariffs">@T["action.cancel"]</a></div>

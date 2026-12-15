@@ -11,8 +11,24 @@
     </div>
     @if (unread > 0)
     {
-        <form method="post" asp-page-handler="ReadAll"><button class="btn btn-secondary" type="submit">@T["cabinet.notif.readAll"]</button></form>
+        <form method="post" asp-page="/Cabinet/Notifications" asp-page-handler="ReadAll"><button class="btn btn-secondary" type="submit">@T["cabinet.notif.readAll"]</button></form>
     }
+</div>
+<div class="card notif-prefs">
+    <h2>@T["notif.prefs.title"]</h2>
+    <p class="muted small">@T["notif.prefs.hint"]</p>
+    <form method="post" asp-page="/Cabinet/Notifications" asp-page-handler="Preferences" class="row">
+        <label class="switch"><input type="checkbox" name="sms" value="true" checked="@Model.Me.SmsEnabled" data-autosubmit /> @T["notif.prefs.sms"]</label>
+        <label class="switch"><input type="checkbox" name="push" value="true" checked="@Model.Me.PushEnabled" data-autosubmit /> @T["notif.prefs.push"]</label>
+        <noscript><button class="btn btn-secondary btn-sm" type="submit">@T["action.save"]</button></noscript>
+        @* Прихований false іде після checkbox: зв'язувач bool бере перше значення. *@
+        <input type="hidden" name="sms" value="false" />
+        <input type="hidden" name="push" value="false" />
+    </form>
+    <div class="row push-browser">
+        <button type="button" class="btn btn-primary btn-sm" data-push-enable>@T["notif.push.enable"]</button>
+        <span class="small muted" data-push-status data-granted="@T["notif.push.granted"]" data-denied="@T["notif.push.denied"]" data-unsupported="@T["notif.push.unsupported"]"></span>
+    </div>
 </div>
 <div class="card">
     @if (Model.Items.Count == 0)

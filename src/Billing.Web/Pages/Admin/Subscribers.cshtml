@@ -1,16 +1,37 @@
 @page
 @model SubscribersModel
+@using Billing.Core.Accounts
 @{
     ViewData["Title"] = T["nav.admin.subscribers"];
 }
-<div class="page-head"><div><h1>@T["nav.admin.subscribers"]</h1><p class="subtitle">@T["admin.subs.subtitle", Model.Users.Count]</p></div></div>
+<div class="page-head">
+    <div><h1>@T["nav.admin.subscribers"]</h1><p class="subtitle">@T["admin.subs.subtitle", Model.Users.Count]</p></div>
+    <form method="get" class="row">
+        <select name="Region" aria-label="@T["field.region"]" data-autosubmit>
+            <option value="">@T["region.all"]</option>
+            @foreach (var r in Regions.All) { <option value="@r" selected="@(Model.Region == r)">@r</option> }
+        </select>
+        <select name="Type" aria-label="@T["field.accountType"]" data-autosubmit>
+            <option value="">@T["account.allTypes"]</option>
+            @foreach (var t in Enum.GetValues<AccountType>()) { <option value="@t" selected="@(Model.Type == t)">@T.Enum(t)</option> }
+        </select>
+        <noscript><button class="btn btn-secondary" type="submit">@T["action.filter"]</button></noscript>
+    </form>
+</div>
 <div class="card">
+    @if (Model.Users.Count == 0)
+    {
+        <div class="empty"><strong>@T["admin.subs.none"]</strong></div>
+    }
+    else
+    {
     <div class="table-wrap">
         <table class="table">
-            <thead><tr><th>@T["field.phone"]</th><th>@T["field.name"]</th><th>@T["support.category"]</th><th>@T["support.col.tariff"]</th><th class="num">@T["support.col.balance"]</th><th>@T["admin.subs.limit"]</th><th>@T["col.status"]</th><th></th></tr></thead>
+            <thead><tr><th>@T["field.phone"]</th><th>@T["field.name"]</th><th>@T["support.category"]</th><th>@T["support.col.tariff"]</th><th class="num">@T["support.col.balance"]</th><th>@T["field.accountType"] · @T["field.region"]</th><th>@T["admin.subs.limit"]</th><th>@T["col.status"]</th><th></th></tr></thead>
             <tbody>
             @foreach (var u in Model.Users)
             {
+                var lim = Model.Limits.GetValueOrDefault(u.Id);
                 <tr>
                     <td class="mono nowrap"><a href="/Support/Subscriber?id=@u.Id">@Fmt.Phone(u.Phone)</a></td>
                     <td>@u.Name</td>
@@ -18,14 +39,28 @@
                     <td>@(Model.Tariffs.GetValueOrDefault(u.Id) ?? "—")</td>
                     <td class="num @(u.Balance < 0 ? "neg" : "")">@Fmt.Money(u.Balance)</td>
                     <td>
-                        <form method="post" asp-page-handler="Limit" asp-route-id="@u.Id" class="row" style="flex-wrap:nowrap">
-                            <input type="number" name="limitMb" min="0" step="512" value="@Model.Limits.GetValueOrDefault(u.Id)" style="width:110px" aria-label="@T["admin.subs.limitMb"]" />
+                        <form method="post" asp-page="/Admin/Subscribers" asp-page-handler="Account" asp-route-id="@u.Id" asp-route-Region="@Model.Region" asp-route-Type="@Model.Type" class="row" style="flex-wrap:nowrap">
+                            <select name="accountType" aria-label="@T["field.accountType"]">
+                                @foreach (var t in Enum.GetValues<AccountType>()) { <option value="@t" selected="@(u.AccountType == t)">@T.Enum(t)</option> }
+                            </select>
+                            <input type="number" name="creditLimit" min="0" max="50000" step="50" value="@u.CreditLimit.ToString(System.Globalization.CultureInfo.InvariantCulture)" style="width:90px" aria-label="@T["account.creditLimit"]" title="@T["account.creditLimit"]" />
+                            <select name="subscriberRegion" aria-label="@T["field.region"]" style="max-width:150px">
+                                <option value="">—</option>
+                                @foreach (var r in Regions.All) { <option value="@r" selected="@(u.Region == r)">@r</option> }
+                            </select>
+                            <button class="btn btn-secondary btn-sm" type="submit">@T["action.save"]</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form method="post" asp-page="/Admin/Subscribers" asp-page-handler="Limit" asp-route-id="@u.Id" asp-route-Region="@Model.Region" asp-route-Type="@Model.Type" class="row" style="flex-wrap:nowrap">
+                            <input type="number" name="limitMb" min="0" step="512" value="@(lim?.MonthlyLimitMb ?? 0)" style="width:95px" aria-label="@T["admin.subs.limitMb"]" title="@T["limit.monthly"]" />
+                            <input type="number" name="dailyMb" min="0" step="128" value="@(lim?.DailyLimitMb ?? 0)" style="width:85px" aria-label="@T["limit.dailyMb"]" title="@T["limit.daily"]" />
                             <button class="btn btn-secondary btn-sm" type="submit">@T["action.save"]</button>
                         </form>
                     </td>
                     <td><span class="badge @(u.IsBlocked ? "badge-danger" : "badge-success")">@(u.IsBlocked ? T["support.blocked"] : T["admin.subs.active"])</span></td>
                     <td class="right">
-                        <form method="post" asp-page-handler="Block" asp-route-id="@u.Id" class="inline">
+                        <form method="post" asp-page="/Admin/Subscribers" asp-page-handler="Block" asp-route-id="@u.Id" asp-route-Region="@Model.Region" asp-route-Type="@Model.Type" class="inline">
                             <input type="hidden" name="blocked" value="@((!u.IsBlocked).ToString().ToLowerInvariant())" />
                             <button class="btn btn-sm @(u.IsBlocked ? "btn-secondary" : "btn-ghost")" type="submit" data-confirm="@(u.IsBlocked ? T["admin.subs.unblockConfirm", u.Phone] : T["admin.subs.blockConfirm", u.Phone])" @(u.IsBlocked ? "" : "data-confirm-danger")>@(u.IsBlocked ? T["admin.subs.unblock"] : T["admin.subs.block"])</button>
                         </form>
@@ -35,5 +70,6 @@
             </tbody>
         </table>
     </div>
-    <p class="small muted mt mb-0">@T["admin.subs.limitHint"]</p>
+    }
+    <p class="small muted mt mb-0">@T["admin.subs.limitHint"] @T["account.creditHint"]</p>
 </div>

@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<LedgerService>();
         services.AddScoped<TariffService>();
         services.AddScoped<PaymentService>();
+        services.AddScoped<CryptoPaymentService>();
         services.AddScoped<BillingService>();
         services.AddScoped<RecommendationService>();
         services.AddScoped<SupportService>();

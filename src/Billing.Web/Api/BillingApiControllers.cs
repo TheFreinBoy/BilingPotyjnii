@@ -60,16 +60,16 @@ public sealed record UsageRequestDto(string Phone, UsageKind Kind, int Amount, s
 [Route("api/tariffs")]
 public sealed class TariffsApiController(TariffService tariffs) : ControllerBase
 {
-    /// <summary>Активні тарифи для категорії абонента.</summary>
+    /// <summary>Активні тарифи для категорії абонента; accountType звужує каталог до передплати/контракту.</summary>
     [HttpGet]
     public async Task<IEnumerable<TariffDto>> List([FromQuery] SubscriberCategory category = SubscriberCategory.Standard,
-        [FromQuery] CatalogFilter filter = CatalogFilter.All, CancellationToken ct = default) =>
-        (await tariffs.CatalogAsync(category, filter, ct)).Select(t => new TariffDto(t.Id, t.Name, t.Description, t.MonthlyPrice,
-            t.DataMbIncluded, t.MinutesIncluded, t.SmsIncluded, t.Version, t.TargetCategory));
+        [FromQuery] CatalogFilter filter = CatalogFilter.All, [FromQuery] AccountType? accountType = null, CancellationToken ct = default) =>
+        (await tariffs.CatalogAsync(category, filter, accountType, ct)).Select(t => new TariffDto(t.Id, t.Name, t.Description, t.MonthlyPrice,
+            t.DataMbIncluded, t.MinutesIncluded, t.SmsIncluded, t.Version, t.TargetCategory, t.AccountType));
 }
 
 public sealed record TariffDto(int Id, string Name, string Description, decimal MonthlyPrice, int DataMb, int Minutes, int Sms,
-    int Version, SubscriberCategory? TargetCategory);
+    int Version, SubscriberCategory? TargetCategory, AccountType? AccountType = null);
 
 /// <summary>Інвойси поточного абонента (cookie-автентифікація кабінету).</summary>
 [ApiController]
@@ -183,3 +183,46 @@ public sealed class SupportApiController(SupportService support) : ControllerBas
     [HttpGet("search")]
     public Task<List<SubscriberHit>> Search([FromQuery] string? q, CancellationToken ct) => support.SearchAsync(q, ct);
 }
+
+/// <summary>Push-стрічка поточного абонента для браузерних сповіщень (wwwroot/js/push.js опитує кожні 15 с).</summary>
+[ApiController]
+[Route("api/me/notifications")]
+[Authorize(Policy = Policies.Subscriber)]
+public sealed class MyNotificationsApiController(Billing.Core.Notifications.NotificationCenter center) : ControllerBase
+{
+    /// <summary>Нові push-повідомлення з Id &gt; after. Без after — лише lastId (стартова точка опитування).</summary>
+    [HttpGet]
+    public async Task<PushFeedDto> Get([FromQuery] int? after, CancellationToken ct)
+    {
+        var feed = await center.PushFeedAsync(User.UserId(), after, 20, ct);
+        return new PushFeedDto(feed.LastId, feed.Unread,
+            feed.Items.Select(n => new PushItemDto(n.Id, n.Title, n.Body, n.CreatedAt)).ToList());
+    }
+}
+
+public sealed record PushItemDto(int Id, string Title, string Body, DateTime CreatedAt);
+public sealed record PushFeedDto(int LastId, int Unread, IReadOnlyList<PushItemDto> Items);
+
+/// <summary>Callback симульованого крипто-провайдера: надходження на демо-адресу крипто-рахунку.</summary>
+[ApiController]
+[Route("api/payments/crypto")]
+public sealed class CryptoCallbackApiController(CryptoPaymentService crypto, IOptions<GatewayOptions> gateway) : ControllerBase
+{
+    /// <summary>Підпис payload для X-Signature: HMAC-SHA256("cryptoInvoiceId|txHash|cryptoAmount") спільним секретом шлюзу.</summary>
+    public static string Payload(int cryptoInvoiceId, string txHash, decimal cryptoAmount) =>
+        FormattableString.Invariant($"{cryptoInvoiceId}|{txHash}|{cryptoAmount:0.########}");
+
+    /// <summary>
+    /// Надходження коштів. Той самий ідемпотентний шлях, що й для карток: повторний callback з тим самим
+    /// txHash повертає Duplicate; прострочений рахунок (курс фіксується на 15 хв) — Declined.
+    /// </summary>
+    [HttpPost("callback")]
+    public async Task<ActionResult<CallbackOutcome>> Callback([FromBody] CryptoCallbackDto dto, [FromHeader(Name = "X-Signature")] string? signature, CancellationToken ct)
+    {
+        if (!SimulatedPaymentGateway.Verify(Payload(dto.CryptoInvoiceId, dto.TxHash, dto.CryptoAmount), signature ?? "", gateway.Value.Secret))
+            return Unauthorized(new ProblemDetails { Status = 401, Title = "INVALID_SIGNATURE" });
+        return await crypto.HandleDepositAsync(dto.CryptoInvoiceId, dto.TxHash, dto.CryptoAmount, ct);
+    }
+}
+
+public sealed record CryptoCallbackDto(int CryptoInvoiceId, string TxHash, decimal CryptoAmount);

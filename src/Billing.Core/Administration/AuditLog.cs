@@ -62,6 +62,8 @@ public static class AuditActions
     public const string PromotionChanged = "promotion.changed";
     public const string LimitChanged = "limit.changed";
     public const string LimitExceeded = "limit.exceeded";
+    public const string AccountChanged = "account.changed";
+    public const string CryptoRateChanged = "settings.crypto_rate";
     public const string UsageImported = "usage.imported";
     public const string TicketCreated = "ticket.created";
     public const string TicketStatusChanged = "ticket.status";

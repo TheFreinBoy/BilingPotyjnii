@@ -39,6 +39,7 @@
                 <span class="spacer"></span>
                 @if (isCurrent) { <span class="badge badge-success ribbon">@T["cabinet.tariffs.current"]</span> }
                 else if (t.TargetCategory is not null) { <span class="badge badge-primary">@T.Enum(t.TargetCategory.Value)</span> }
+                @if (!isCurrent && t.AccountType is not null) { <span class="badge badge-warning">@T.Enum(t.AccountType.Value)</span> }
             </div>
             <div class="price">@Fmt.Money(t.MonthlyPrice) <small>@T["cabinet.tariffs.perPeriod"]</small></div>
             <p class="muted mb-0">@t.Description</p>

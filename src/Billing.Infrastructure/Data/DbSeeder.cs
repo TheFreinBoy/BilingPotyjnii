@@ -21,6 +21,7 @@ public static class DbSeeder
     public const string SupportPhone = "+380500000002";
     public const string DemoPhone = "+380671112233";
     public const string YouthPhone = "+380931234567";
+    public const string PostpaidPhone = "+380671230099";
     public const string StaffPassword = "Admin12345";
     public const string SubscriberPassword = "Test12345";
 
@@ -41,21 +42,25 @@ public static class DbSeeder
         foreach (var (k, v) in SettingsService.Defaults) db.Settings.Add(new SystemSetting { Key = k, Value = v });
 
         Tariff T(string name, string desc, decimal price, int gb, int min, int sms, TariffFocus focus,
-            SubscriberCategory? cat = null, decimal mb = 0.05m, bool active = true) => new()
+            SubscriberCategory? cat = null, decimal mb = 0.03m, bool active = true, AccountType? account = null) => new()
         {
+            // Позапакетні ціни близькі до ринкових: ≈30 грн/ГБ, 1.2 грн/хв, роумінг ≈200 грн/ГБ.
             Name = name, Description = desc, MonthlyPrice = price, DataMbIncluded = gb * 1024, MinutesIncluded = min,
-            SmsIncluded = sms, ExtraMbPrice = mb, ExtraMinutePrice = 1.5m, ExtraSmsPrice = 1m, RoamingMbPrice = 2m,
-            Focus = focus, TargetCategory = cat, IsActive = active, Version = 1,
+            SmsIncluded = sms, ExtraMbPrice = mb, ExtraMinutePrice = 1.2m, ExtraSmsPrice = 1m, RoamingMbPrice = 0.2m,
+            Focus = focus, TargetCategory = cat, AccountType = account, IsActive = active, Version = 1,
             EffectiveFrom = now.AddDays(-120), CreatedAt = now.AddDays(-120), UpdatedAt = now.AddDays(-120),
         };
-        var smart = T("Смарт 100", "Збалансований тариф для щоденного користування.", 150m, 10, 300, 100, TariffFocus.Balanced);
-        var unlim = T("Безлім Інтернет", "Багато інтернету для стрімінгу та роботи.", 250m, 50, 100, 50, TariffFocus.Internet, mb: 0.02m);
-        var talk = T("Розмовляй", "Для тих, хто багато дзвонить.", 180m, 3, 1000, 200, TariffFocus.Calls);
-        var basic = T("Базовий", "Мінімальний набір послуг за низькою ціною.", 80m, 1, 100, 50, TariffFocus.Balanced, mb: 0);
-        var youth = T("Молодіжний", "Для абонентів молодіжної категорії (до 25 років).", 120m, 25, 300, 100, TariffFocus.Internet, SubscriberCategory.Youth);
-        var senior = T("Сеньйор", "Пільговий тариф для абонентів 60+.", 90m, 2, 600, 100, TariffFocus.Calls, SubscriberCategory.Senior);
-        var archived = T("Архівний 2024", "Тариф більше не підключається.", 99m, 5, 200, 50, TariffFocus.Balanced, active: false);
-        db.Tariffs.AddRange(smart, unlim, talk, basic, youth, senior, archived);
+        // Ціни трохи нижчі за ринкові пакети українських операторів (грудень 2026), за 30 днів.
+        var smart = T("Смарт 100", "Збалансований тариф для щоденного користування.", 320m, 25, 600, 100, TariffFocus.Balanced);
+        var unlim = T("Безлім Інтернет", "Багато інтернету для стрімінгу та роботи.", 490m, 60, 1000, 100, TariffFocus.Internet);
+        var talk = T("Розмовляй", "Для тих, хто багато дзвонить.", 290m, 15, 1500, 200, TariffFocus.Calls);
+        var basic = T("Базовий", "Мінімальний набір послуг за низькою ціною. Інтернет лише в межах пакета.", 160m, 10, 300, 100, TariffFocus.Balanced, mb: 0);
+        var youth = T("Молодіжний", "Для абонентів молодіжної категорії (до 25 років).", 220m, 30, 500, 100, TariffFocus.Internet, SubscriberCategory.Youth);
+        var senior = T("Сеньйор", "Пільговий тариф для абонентів 60+.", 170m, 15, 1000, 100, TariffFocus.Calls, SubscriberCategory.Senior);
+        var archived = T("Архівний 2024", "Тариф більше не підключається.", 199m, 5, 200, 50, TariffFocus.Balanced, active: false);
+        var contract = T("Контракт 40", "Контрактний тариф з оплатою за фактом і кредитним лімітом.", 390m, 40, 800, 100, TariffFocus.Balanced,
+            account: AccountType.Postpaid);
+        db.Tariffs.AddRange(smart, unlim, talk, basic, youth, senior, archived, contract);
 
         db.BonusPromotions.AddRange(
             new BonusPromotion { Name = "Кешбек 5% від 100 грн", MinTopUp = 100, Percent = 5, ValidDays = 30 },
@@ -65,9 +70,9 @@ public static class DbSeeder
             new BonusExchangeOffer { Name = "100 хвилин за 50 балів", CostPoints = 50, PackageKind = PackageKind.Voice, PackageAmount = 100, ValidDays = 30 },
             new BonusExchangeOffer { Name = "50 SMS за 20 балів", CostPoints = 20, PackageKind = PackageKind.Sms, PackageAmount = 50, ValidDays = 30 });
         db.AddonOffers.AddRange(
-            new AddonOffer { Name = "Додатково 5 ГБ", Kind = PackageKind.Data, Amount = 5 * 1024, Price = 50, ValidDays = 30 },
-            new AddonOffer { Name = "Додатково 1 ГБ на добу", Kind = PackageKind.Data, Amount = 1024, Price = 15, ValidDays = 1 },
-            new AddonOffer { Name = "Додатково 200 хвилин", Kind = PackageKind.Voice, Amount = 200, Price = 40, ValidDays = 30 });
+            new AddonOffer { Name = "Додатково 5 ГБ", Kind = PackageKind.Data, Amount = 5 * 1024, Price = 80, ValidDays = 30 },
+            new AddonOffer { Name = "Додатково 1 ГБ на добу", Kind = PackageKind.Data, Amount = 1024, Price = 20, ValidDays = 1 },
+            new AddonOffer { Name = "Додатково 200 хвилин", Kind = PackageKind.Voice, Amount = 200, Price = 60, ValidDays = 30 });
         db.PromoCodes.AddRange(
             new PromoCode { Code = "WELCOME50", Amount = 50, BonusAmount = 20, MaxUses = 1000, ExpiresAt = now.AddDays(90) },
             new PromoCode { Code = "BONUS100", Amount = 0, BonusAmount = 100, MaxUses = 100, ExpiresAt = now.AddDays(30) });
@@ -80,7 +85,7 @@ public static class DbSeeder
         };
         var admin = U(AdminPhone, "Адміністратор білінгу", UserRole.Admin, 0, null, SubscriberCategory.Standard, 200, "admin@billing.test");
         var support = U(SupportPhone, "Оператор підтримки", UserRole.Support, 0, null, SubscriberCategory.Standard, 200);
-        var olena = U(DemoPhone, "Олена Коваль", UserRole.Subscriber, 140, new DateOnly(1994, 3, 12), SubscriberCategory.Standard, 95, "olena@example.test");
+        var olena = U(DemoPhone, "Олена Коваль", UserRole.Subscriber, 450, new DateOnly(1994, 3, 12), SubscriberCategory.Standard, 95, "olena@example.test");
         var taras = U(YouthPhone, "Тарас Мельник", UserRole.Subscriber, 40, new DateOnly(2004, 9, 1), SubscriberCategory.Youth, 20);
         var others = new[]
         {
@@ -89,7 +94,16 @@ public static class DbSeeder
             U("+380731112200", "Марія Лисенко", UserRole.Subscriber, 210, new DateOnly(1999, 11, 2), SubscriberCategory.Standard, 45),
             U("+380981230000", "Андрій Шевчук", UserRole.Subscriber, 5, new DateOnly(1979, 4, 17), SubscriberCategory.Standard, 30),
             U("+380953334455", "Софія Ткач", UserRole.Subscriber, 90, new DateOnly(2006, 2, 28), SubscriberCategory.Youth, 12),
+            U(PostpaidPhone, "Василь Гнатюк", UserRole.Subscriber, -120, new DateOnly(1983, 7, 9), SubscriberCategory.Standard, 70, "vasyl@example.test"),
         };
+        // Контрактний абонент: баланс може бути від'ємним у межах кредитного ліміту.
+        others[5].AccountType = AccountType.Postpaid;
+        others[5].CreditLimit = 300;
+        // Регіони для звіту «Доходи за регіонами».
+        olena.Region = "м. Київ";
+        taras.Region = "Львівська";
+        string[] regionsOfOthers = ["Київська", "Полтавська", "Одеська", "Харківська", "Львівська", "Дніпропетровська"];
+        for (var i = 0; i < others.Length; i++) others[i].Region = regionsOfOthers[i];
         db.Users.AddRange([admin, support, olena, taras, .. others]);
         await db.SaveChangesAsync(ct);
 
@@ -109,6 +123,7 @@ public static class DbSeeder
             Sub(others[1], senior, SubscriptionStatus.Active, now.AddDays(-12), now.AddDays(18)),
             Sub(others[2], smart, SubscriptionStatus.Active, now.AddDays(-28), now.AddDays(2)),
             Sub(others[4], youth, SubscriptionStatus.Active, now.AddDays(-3), now.AddDays(27)),
+            Sub(others[5], contract, SubscriptionStatus.Active, now.AddDays(-9), now.AddDays(21)),
         };
         db.Subscriptions.AddRange(activeOthers);
         await db.SaveChangesAsync(ct);
@@ -119,18 +134,18 @@ public static class DbSeeder
             ExpiresAt = exp, SubscriptionId = subId,
         };
         db.Packages.AddRange(
-            P(olena, "Смарт 100: інтернет", PackageKind.Data, PackageSource.Tariff, 10240, 6200, olenaNow.EndAt!.Value, olenaNow.Id),
-            P(olena, "Смарт 100: хвилини", PackageKind.Voice, PackageSource.Tariff, 300, 184, olenaNow.EndAt!.Value, olenaNow.Id),
+            P(olena, "Смарт 100: інтернет", PackageKind.Data, PackageSource.Tariff, 25 * 1024, 16200, olenaNow.EndAt!.Value, olenaNow.Id),
+            P(olena, "Смарт 100: хвилини", PackageKind.Voice, PackageSource.Tariff, 600, 384, olenaNow.EndAt!.Value, olenaNow.Id),
             P(olena, "Смарт 100: SMS", PackageKind.Sms, PackageSource.Tariff, 100, 0, olenaNow.EndAt!.Value, olenaNow.Id),
             P(olena, "Бонусний 1 ГБ (акція)", PackageKind.Data, PackageSource.Bonus, 1024, 1024, now.AddDays(3)));
         foreach (var s in activeOthers)
         {
-            var t = new[] { unlim, senior, smart, youth }.First(x => x.Id == s.TariffId);
+            var t = new[] { unlim, senior, smart, youth, contract }.First(x => x.Id == s.TariffId);
             var owner = others.First(o => o.Id == s.UserId);
             db.Packages.Add(P(owner, $"{t.Name}: інтернет", PackageKind.Data, PackageSource.Tariff, t.DataMbIncluded, t.DataMbIncluded / 2, s.EndAt!.Value, s.Id));
             db.Packages.Add(P(owner, $"{t.Name}: хвилини", PackageKind.Voice, PackageSource.Tariff, t.MinutesIncluded, t.MinutesIncluded / 2, s.EndAt!.Value, s.Id));
         }
-        db.TrafficLimits.Add(new TrafficLimit { UserId = olena.Id, MonthlyLimitMb = 20480 });
+        db.TrafficLimits.Add(new TrafficLimit { UserId = olena.Id, MonthlyLimitMb = 20480, DailyLimitMb = 2048 });
 
         // ---------- Фінансова історія для дашборду й звітів (останні 30 днів) ----------
         var rnd = new Random(42);
@@ -170,19 +185,19 @@ public static class DbSeeder
         // Поповнення Олени з бонусом, який ще не витрачено (рефанд дозволено) і з витраченим (рефанд блокується).
         var tx1 = new FinancialTransaction
         {
-            UserId = olena.Id, Type = TransactionType.TopUp, Channel = PaymentChannel.Card, Amount = 100, MoneyAmount = 100, BalanceAfter = 140,
+            UserId = olena.Id, Type = TransactionType.TopUp, Channel = PaymentChannel.Card, Amount = 100, MoneyAmount = 100, BalanceAfter = 450,
             Status = TransactionStatus.Completed, ExternalId = "SEED-OLENA-1", Description = "Поповнення · Банківська картка", CreatedAt = now.AddDays(-2),
         };
         var tx2 = new FinancialTransaction
         {
-            UserId = olena.Id, Type = TransactionType.TopUp, Channel = PaymentChannel.Card, Amount = 500, MoneyAmount = 500, BalanceAfter = 540,
+            UserId = olena.Id, Type = TransactionType.TopUp, Channel = PaymentChannel.Card, Amount = 500, MoneyAmount = 500, BalanceAfter = 670,
             Status = TransactionStatus.Completed, ExternalId = "SEED-OLENA-2", Description = "Поповнення · Банківська картка", CreatedAt = now.AddDays(-15),
         };
         db.Transactions.AddRange(tx1, tx2);
         db.Transactions.Add(new FinancialTransaction
         {
-            UserId = olena.Id, Type = TransactionType.Charge, Channel = PaymentChannel.Balance, Amount = 150, MoneyAmount = 110, BonusAmount = 40,
-            BalanceAfter = 140, Status = TransactionStatus.Completed, TariffId = smart.Id, TariffVersion = 1,
+            UserId = olena.Id, Type = TransactionType.Charge, Channel = PaymentChannel.Balance, Amount = 320, MoneyAmount = 280, BonusAmount = 40,
+            BalanceAfter = 170, Status = TransactionStatus.Completed, TariffId = smart.Id, TariffVersion = 1,
             Description = "Підключення тарифу «Смарт 100»", CreatedAt = now.AddDays(-20),
         });
         await db.SaveChangesAsync(ct);
@@ -206,7 +221,7 @@ public static class DbSeeder
 
         // Сповіщення, тікети, аудит, моніторинг
         db.Notifications.AddRange(
-            new Notification { UserId = olena.Id, Channel = NotificationChannel.InApp, Type = NotificationTypes.TopUp, Title = "Рахунок поповнено", Body = "Ваш рахунок поповнено на 100.00 грн. Баланс: 140.00 грн.", CreatedAt = tx1.CreatedAt },
+            new Notification { UserId = olena.Id, Channel = NotificationChannel.InApp, Type = NotificationTypes.TopUp, Title = "Рахунок поповнено", Body = "Ваш рахунок поповнено на 100.00 грн. Баланс: 450.00 грн.", CreatedAt = tx1.CreatedAt },
             new Notification { UserId = olena.Id, Channel = NotificationChannel.InApp, Type = NotificationTypes.BonusAccrued, Title = "Нараховано бонуси", Body = "Вам нараховано 5 бонусів за акцією «Кешбек 5% від 100 грн».", CreatedAt = tx1.CreatedAt });
         var ticket = new Ticket
         {

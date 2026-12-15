@@ -12,9 +12,12 @@ namespace Billing.Core.Billing;
 
 public sealed record Remaining(int DataMb, int Minutes, int Sms);
 
-public sealed record LimitInfo(int LimitMb, int UsedMb, LimitStatus Status, int Percent)
+/// <summary>Стан місячного (LimitMb) і добового (DailyLimitMb) лімітів трафіку; 0 — ліміт вимкнено.</summary>
+public sealed record LimitInfo(int LimitMb, int UsedMb, LimitStatus Status, int Percent,
+    int DailyLimitMb = 0, int UsedTodayMb = 0, LimitStatus DailyStatus = LimitStatus.Normal, int DailyPercent = 0)
 {
     public bool Enabled => LimitMb > 0;
+    public bool DailyEnabled => DailyLimitMb > 0;
 }
 
 /// <summary>Дані головного екрана кабінету (FR 2.1.4).</summary>
@@ -98,31 +101,56 @@ public sealed class BillingService(
             .SumAsync(u => u.Amount, ct);
     }
 
+    public async Task<int> UsedDataTodayAsync(int userId, CancellationToken ct = default)
+    {
+        var start = ClockExtensions.DayStart(clock.Now());
+        return await db.Usage.Where(u => u.UserId == userId && u.Kind == UsageKind.Data && u.OccurredAt >= start)
+            .SumAsync(u => u.Amount, ct);
+    }
+
     public async Task<LimitInfo> GetLimitAsync(int userId, CancellationToken ct = default)
     {
         var limit = await db.TrafficLimits.FirstOrDefaultAsync(l => l.UserId == userId, ct);
         var used = await UsedDataThisMonthAsync(userId, ct);
-        if (limit is null || limit.MonthlyLimitMb <= 0)
-            return new LimitInfo(0, used, LimitStatus.Normal, 0);
-        return new LimitInfo(limit.MonthlyLimitMb, used, LimitPolicy.GetStatus(used, limit.MonthlyLimitMb),
-            LimitPolicy.UsagePercent(used, limit.MonthlyLimitMb));
+        var today = await UsedDataTodayAsync(userId, ct);
+        var monthly = limit?.MonthlyLimitMb ?? 0;
+        var daily = limit?.DailyLimitMb ?? 0;
+        return new LimitInfo(
+            monthly, used, monthly > 0 ? LimitPolicy.GetStatus(used, monthly) : LimitStatus.Normal,
+            monthly > 0 ? LimitPolicy.UsagePercent(used, monthly) : 0,
+            daily, today, daily > 0 ? LimitPolicy.GetStatus(today, daily) : LimitStatus.Normal,
+            daily > 0 ? LimitPolicy.UsagePercent(today, daily) : 0);
     }
 
-    /// <summary>Встановлює місячний ліміт трафіку (0 — без ліміту).</summary>
+    /// <summary>Встановлює місячний ліміт трафіку (0 — без ліміту); добовий ліміт не змінюється.</summary>
     public async Task SetLimitAsync(int userId, int limitMb, Actor actor, CancellationToken ct = default)
     {
-        if (limitMb < 0 || limitMb > 10_000_000)
+        var current = await db.TrafficLimits.FirstOrDefaultAsync(l => l.UserId == userId, ct);
+        await SetLimitsAsync(userId, limitMb, current?.DailyLimitMb ?? 0, actor, ct);
+    }
+
+    /// <summary>Встановлює місячний і добовий ліміти трафіку (0 — без ліміту).</summary>
+    public async Task SetLimitsAsync(int userId, int monthlyMb, int dailyMb, Actor actor, CancellationToken ct = default)
+    {
+        if (monthlyMb < 0 || monthlyMb > 10_000_000 || dailyMb < 0 || dailyMb > 10_000_000)
             throw new ValidationException(ErrorCodes.InvalidLimit, "Ліміт має бути від 0 до 10 000 000 МБ.");
+        if (monthlyMb > 0 && dailyMb > monthlyMb)
+            throw new ValidationException(ErrorCodes.InvalidLimit, "Добовий ліміт не може перевищувати місячний.");
         var limit = await db.TrafficLimits.FirstOrDefaultAsync(l => l.UserId == userId, ct);
         if (limit is null)
         {
             limit = new TrafficLimit { UserId = userId };
             db.TrafficLimits.Add(limit);
         }
-        var old = limit.MonthlyLimitMb;
-        limit.MonthlyLimitMb = limitMb;
-        if (limitMb > old) { limit.WarningSentFor = null; limit.ExceededSentFor = null; }
-        audit.Record(actor, AuditActions.LimitChanged, nameof(TrafficLimit), userId, $"{old} → {limitMb} МБ");
+        var (oldMonthly, oldDaily) = (limit.MonthlyLimitMb, limit.DailyLimitMb);
+        limit.MonthlyLimitMb = monthlyMb;
+        limit.DailyLimitMb = dailyMb;
+        if (monthlyMb > oldMonthly) { limit.WarningSentFor = null; limit.ExceededSentFor = null; }
+        if (dailyMb > oldDaily) { limit.DailyWarningSentFor = null; limit.DailyExceededSentFor = null; }
+        var details = oldDaily == dailyMb
+            ? $"{oldMonthly} → {monthlyMb} МБ"
+            : $"місяць {oldMonthly} → {monthlyMb} МБ; доба {oldDaily} → {dailyMb} МБ";
+        audit.Record(actor, AuditActions.LimitChanged, nameof(TrafficLimit), userId, details);
         await db.SaveChangesAsync(ct);
     }
 
@@ -145,16 +173,32 @@ public sealed class BillingService(
         if (user.IsBlocked)
             return Deny(user, ErrorCodes.AccountBlocked, "Обліковий запис заблоковано.", null);
 
+        var day = ClockExtensions.DayKey(now);
         TrafficLimit? limit = null;
         LimitStatus? limitStatus = null;
-        int usedBefore = 0;
+        int usedBefore = 0, usedTodayBefore = 0;
         if (request.Kind == UsageKind.Data)
         {
-            limit = await db.TrafficLimits.FirstOrDefaultAsync(l => l.UserId == user.Id && l.MonthlyLimitMb > 0, ct);
+            limit = await db.TrafficLimits.FirstOrDefaultAsync(l => l.UserId == user.Id && (l.MonthlyLimitMb > 0 || l.DailyLimitMb > 0), ct);
             if (limit is not null)
             {
                 usedBefore = await UsedDataThisMonthAsync(user.Id, ct);
-                if (LimitPolicy.WouldExceed(usedBefore, request.Amount, limit.MonthlyLimitMb))
+                usedTodayBefore = await UsedDataTodayAsync(user.Id, ct);
+                // Добовий ліміт перевіряється першим: він вужчий і скидається щодоби.
+                if (limit.DailyLimitMb > 0 && LimitPolicy.WouldExceed(usedTodayBefore, request.Amount, limit.DailyLimitMb))
+                {
+                    if (limit.DailyExceededSentFor != day)
+                    {
+                        limit.DailyExceededSentFor = day;
+                        audit.Record(Actor.System("rating"), AuditActions.LimitExceeded, nameof(TrafficLimit), user.Id,
+                            $"доба {day}: {usedTodayBefore}+{request.Amount} > {limit.DailyLimitMb} МБ");
+                        await notifications.NotifyAsync(user, NotificationTypes.DailyLimitExceeded,
+                            new Dictionary<string, object?> { ["limit"] = limit.DailyLimitMb }, ct);
+                        await db.SaveChangesAsync(ct);
+                    }
+                    return Deny(user, ErrorCodes.LimitExceeded, "Добовий ліміт трафіку вичерпано.", LimitStatus.Exceeded);
+                }
+                if (limit.MonthlyLimitMb > 0 && LimitPolicy.WouldExceed(usedBefore, request.Amount, limit.MonthlyLimitMb))
                 {
                     if (limit.ExceededSentFor != month)
                     {
@@ -195,7 +239,7 @@ public sealed class BillingService(
         var order = await rules.GetOrderAsync(ct);
         var rating = TrafficRating.Rate(request.Amount,
             packages.Select(p => new PackageSlice(p.Id, p.Remaining, p.ExpiresAt, p.IsBonusResource)),
-            unitPrice, user.Balance, order, now);
+            unitPrice, user.AvailableFunds, order, now);
 
         if (!rating.Allowed)
         {
@@ -234,16 +278,35 @@ public sealed class BillingService(
 
         if (limit is not null)
         {
-            limitStatus = LimitPolicy.GetStatus(usedBefore + request.Amount, limit.MonthlyLimitMb);
-            if (limitStatus == LimitStatus.Warning && limit.WarningSentFor != month)
+            LimitStatus? monthlyStatus = null, dailyStatus = null;
+            if (limit.MonthlyLimitMb > 0)
             {
-                limit.WarningSentFor = month;
-                await notifications.NotifyAsync(user, NotificationTypes.LimitWarning, new Dictionary<string, object?>
+                monthlyStatus = LimitPolicy.GetStatus(usedBefore + request.Amount, limit.MonthlyLimitMb);
+                if (monthlyStatus == LimitStatus.Warning && limit.WarningSentFor != month)
                 {
-                    ["percent"] = LimitPolicy.UsagePercent(usedBefore + request.Amount, limit.MonthlyLimitMb),
-                    ["used"] = usedBefore + request.Amount, ["limit"] = limit.MonthlyLimitMb,
-                }, ct);
+                    limit.WarningSentFor = month;
+                    await notifications.NotifyAsync(user, NotificationTypes.LimitWarning, new Dictionary<string, object?>
+                    {
+                        ["percent"] = LimitPolicy.UsagePercent(usedBefore + request.Amount, limit.MonthlyLimitMb),
+                        ["used"] = usedBefore + request.Amount, ["limit"] = limit.MonthlyLimitMb,
+                    }, ct);
+                }
             }
+            if (limit.DailyLimitMb > 0)
+            {
+                dailyStatus = LimitPolicy.GetStatus(usedTodayBefore + request.Amount, limit.DailyLimitMb);
+                if (dailyStatus == LimitStatus.Warning && limit.DailyWarningSentFor != day)
+                {
+                    limit.DailyWarningSentFor = day;
+                    await notifications.NotifyAsync(user, NotificationTypes.DailyLimitWarning, new Dictionary<string, object?>
+                    {
+                        ["percent"] = LimitPolicy.UsagePercent(usedTodayBefore + request.Amount, limit.DailyLimitMb),
+                        ["used"] = usedTodayBefore + request.Amount, ["limit"] = limit.DailyLimitMb,
+                    }, ct);
+                }
+            }
+            // У відповіді — найгірший зі станів двох лімітів.
+            limitStatus = (LimitStatus)Math.Max((int)(monthlyStatus ?? LimitStatus.Normal), (int)(dailyStatus ?? LimitStatus.Normal));
         }
         await db.SaveChangesAsync(ct);
         return new UsageResponse(true, "OK", "Дозволено", rating.Deductions, rating.UnitsFromPackages, rating.MoneyCharged,

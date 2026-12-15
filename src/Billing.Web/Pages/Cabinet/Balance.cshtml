@@ -35,6 +35,16 @@
                 </select>
                 <span class="hint">@T["cabinet.balance.channelHint"]</span>
             </div>
+            <div class="field">
+                <label for="asset">@T["crypto.asset"]</label>
+                <select id="asset" name="Asset">
+                    @foreach (var (a, rate) in Model.CryptoRates)
+                    {
+                        <option value="@a" selected="@(a == Model.Asset)">@a (@Billing.Core.Payments.CryptoPaymentService.Network(a)) · 1 = @Fmt.Money(rate)</option>
+                    }
+                </select>
+                <span class="hint">@T["crypto.assetHint"]</span>
+            </div>
             <div class="full row">
                 <button class="btn btn-primary" type="submit">@T["cabinet.balance.topupSubmit"]</button>
                 <span class="small muted">@T["cabinet.balance.cashbackHint"]</span>
