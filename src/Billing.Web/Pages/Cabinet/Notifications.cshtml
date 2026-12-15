@@ -29,6 +29,12 @@
         <button type="button" class="btn btn-primary btn-sm" data-push-enable>@T["notif.push.enable"]</button>
         <span class="small muted" data-push-status data-granted="@T["notif.push.granted"]" data-denied="@T["notif.push.denied"]" data-unsupported="@T["notif.push.unsupported"]"></span>
     </div>
+    <div class="row webpush-row" data-webpush hidden>
+        <span class="badge badge-success" data-webpush-on hidden>@T["ui3.webpush.on"]</span>
+        <span class="small muted" data-webpush-hint>@T["ui3.webpush.hint"]</span>
+        <button type="button" class="btn btn-secondary btn-sm" data-webpush-subscribe hidden>@T["ui3.webpush.subscribe"]</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-webpush-off hidden>@T["ui3.webpush.off"]</button>
+    </div>
 </div>
 <div class="card">
     @if (Model.Items.Count == 0)

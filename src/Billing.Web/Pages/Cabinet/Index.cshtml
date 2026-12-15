@@ -103,6 +103,12 @@
     </div>
 </div>
 
+<div class="card mt-2 spend-card">
+    <div class="card-head"><h2>@T["ui3.chart.title"]</h2><a class="btn btn-ghost btn-sm" href="/Cabinet/Balance">@T["ui3.chart.history"] @Icons.Get("arrow")</a></div>
+    <p class="muted small">@T["ui3.chart.subtitle"]</p>
+    @SpendingChart.Render(Model.Spending, T)
+</div>
+
 <div class="card promo mt-2">
     <div>
         <h2>@T["cabinet.home.promo.title"]</h2>

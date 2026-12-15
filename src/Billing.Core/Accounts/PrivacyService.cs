@@ -113,6 +113,7 @@ public sealed class PrivacyService(IBillingDb db, IAuditLog audit, TimeProvider 
         db.OtpCodes.RemoveRange(await db.OtpCodes.Where(o => o.Phone == oldPhone || (oldEmail != null && o.Phone == oldEmail)).ToListAsync(ct));
         db.Notifications.RemoveRange(await db.Notifications
             .Where(n => n.UserId == userId || n.Recipient == oldPhone || (oldEmail != null && n.Recipient == oldEmail)).ToListAsync(ct));
+        db.PushSubscriptions.RemoveRange(await db.PushSubscriptions.Where(s => s.UserId == userId).ToListAsync(ct));
         foreach (var c in await db.TicketComments.Where(c => c.AuthorId == userId).ToListAsync(ct))
             c.AuthorName = DeletedName;
 

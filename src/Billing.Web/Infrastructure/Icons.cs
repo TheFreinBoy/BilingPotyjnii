@@ -39,6 +39,7 @@ public static class Icons
         ["code"] = "M8 6l-6 6 6 6M16 6l6 6-6 6",
         ["message"] = "M4 4h16v12H8l-4 4z",
         ["bolt"] = "M13 2 4 14h7l-1 8 9-12h-7z",
+        ["download"] = "M12 3v12M7 10l5 5 5-5M4 20h16",
         ["plus"] = "M12 5v14M5 12h14",
         ["arrow"] = "M5 12h14M13 6l6 6-6 6",
         ["menu"] = "M4 6h16M4 12h16M4 18h16",

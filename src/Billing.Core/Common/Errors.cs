@@ -62,4 +62,5 @@ public static class ErrorCodes
     public const string TicketNotFound = "TICKET_NOT_FOUND";
     public const string InvalidTicket = "INVALID_TICKET";
     public const string InvalidImport = "INVALID_IMPORT";
+    public const string InvalidPushSubscription = "INVALID_PUSH_SUBSCRIPTION";
 }

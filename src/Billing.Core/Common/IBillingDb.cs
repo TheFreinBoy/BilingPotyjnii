@@ -38,6 +38,7 @@ public interface IBillingDb
     DbSet<PromoCode> PromoCodes { get; }
     DbSet<PromoRedemption> PromoRedemptions { get; }
     DbSet<Notification> Notifications { get; }
+    DbSet<PushSubscription> PushSubscriptions { get; }
     DbSet<Ticket> Tickets { get; }
     DbSet<TicketComment> TicketComments { get; }
     DbSet<AuditEntry> Audit { get; }

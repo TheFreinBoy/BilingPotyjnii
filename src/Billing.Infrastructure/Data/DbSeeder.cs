@@ -113,7 +113,7 @@ public static class DbSeeder
             UserId = u.Id, TariffId = t.Id, TariffVersion = 1, TariffName = t.Name, Price = t.MonthlyPrice, Status = st,
             AutoRenew = true, CreatedAt = start, StartAt = start, EndAt = end,
         };
-        var olenaOld = Sub(olena, talk, SubscriptionStatus.Archived, now.AddDays(-80), now.AddDays(-50));
+        var olenaOld = Sub(olena, talk, SubscriptionStatus.Archived, now.AddDays(-320), now.AddDays(-50));
         var olenaPrev = Sub(olena, archived, SubscriptionStatus.Archived, now.AddDays(-50), now.AddDays(-20));
         var olenaNow = Sub(olena, smart, SubscriptionStatus.Active, now.AddDays(-20), now.AddDays(10));
         db.Subscriptions.AddRange(olenaOld, olenaPrev, olenaNow);
@@ -211,6 +211,55 @@ public static class DbSeeder
             new BonusMovement { UserId = olena.Id, Delta = -40, Reason = BonusMovementReason.Spend, Description = "Підключення тарифу «Смарт 100»", CreatedAt = now.AddDays(-20) },
             new BonusMovement { UserId = olena.Id, Delta = 5, Reason = BonusMovementReason.Accrual, RelatedTransactionId = tx1.Id, Description = "Кешбек 5% · Кешбек 5% від 100 грн", CreatedAt = tx1.CreatedAt },
             new BonusMovement { UserId = olena.Id, Delta = 120, Reason = BonusMovementReason.Accrual, Description = "Промо-бали «Зимова акція»", CreatedAt = now.AddDays(-10) });
+
+        // ---------- Історія витрат за попередні місяці (графік «Витрати за місяцями») ----------
+        // Лише історичні записи: поточні баланси не змінюються (BalanceAfter — довідкове значення).
+        void History(User u, Tariff t, int fromDay, int toDay, string tag)
+        {
+            var hr = new Random(u.Id * 31);
+            var n = 0;
+            for (var d = fromDay; d >= toDay; d -= 30, n++)
+            {
+                var at = now.AddDays(-d).AddHours(10);
+                var top = t.MonthlyPrice + 50 * hr.Next(0, 4);
+                db.Transactions.Add(new FinancialTransaction
+                {
+                    UserId = u.Id, Type = TransactionType.TopUp, Channel = PaymentChannel.Card, Amount = top, MoneyAmount = top, BalanceAfter = u.Balance, Status = TransactionStatus.Completed,
+                    ExternalId = $"SEED-HIST-{tag}-{n}-T", Description = "Поповнення · Банківська картка", CreatedAt = at.AddHours(-2),
+                });
+                db.Transactions.Add(new FinancialTransaction
+                {
+                    UserId = u.Id, Type = TransactionType.Charge, Channel = PaymentChannel.Balance, Amount = t.MonthlyPrice, MoneyAmount = t.MonthlyPrice,
+                    BalanceAfter = u.Balance, Status = TransactionStatus.Completed, TariffId = t.Id, TariffVersion = 1,
+                    Description = $"Автопродовження «{t.Name}»", CreatedAt = at,
+                });
+                if (hr.Next(3) == 0)
+                    db.Transactions.Add(new FinancialTransaction
+                    {
+                        UserId = u.Id, Type = TransactionType.Charge, Channel = PaymentChannel.Balance, Amount = 80, MoneyAmount = 80,
+                        BalanceAfter = u.Balance, Status = TransactionStatus.Completed, Description = "Додатковий пакет «Додатково 5 ГБ»", CreatedAt = at.AddDays(12),
+                    });
+                if (hr.Next(2) == 0)
+                {
+                    var over = Math.Round(5m + hr.Next(0, 60), 2);
+                    db.Transactions.Add(new FinancialTransaction
+                    {
+                        UserId = u.Id, Type = TransactionType.Charge, Channel = PaymentChannel.Balance, Amount = over, MoneyAmount = over,
+                        BalanceAfter = u.Balance, Status = TransactionStatus.Completed, TariffId = t.Id, TariffVersion = 1,
+                        Description = $"Дзвінки поза пакетом: {(int)(over / 0.8m)} хв", CreatedAt = at.AddDays(20),
+                    });
+                }
+            }
+        }
+        History(olena, talk, 320, 80, "OLENA");
+        db.Transactions.Add(new FinancialTransaction
+        {
+            UserId = olena.Id, Type = TransactionType.Charge, Channel = PaymentChannel.Balance, Amount = archived.MonthlyPrice, MoneyAmount = archived.MonthlyPrice,
+            BalanceAfter = olena.Balance, Status = TransactionStatus.Completed, TariffId = archived.Id, TariffVersion = 1,
+            Description = $"Перехід на тариф «{archived.Name}»", CreatedAt = now.AddDays(-50),
+        });
+        History(others[2], smart, 208, 58, "S2");
+        await db.SaveChangesAsync(ct);
 
         // Споживання за останні дні
         for (var d = 14; d >= 1; d--)

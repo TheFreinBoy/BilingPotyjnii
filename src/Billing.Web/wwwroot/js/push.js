@@ -56,6 +56,8 @@
   }
 
   function show(item) {
+    // Працює справжній Web Push (pwa.js + sw.js) — сповіщення вже показав service worker, не дублюємо.
+    if (document.documentElement.dataset.webpush === "on") return;
     toast(item);
     if (supported && Notification.permission === "granted") {
       try { new Notification(item.title, { body: item.body, tag: "bp-" + item.id }); } catch { /* мобільні браузери без конструктора */ }
