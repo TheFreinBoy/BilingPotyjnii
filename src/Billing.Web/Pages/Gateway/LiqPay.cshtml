@@ -1,0 +1,35 @@
+@page "{attemptId:int}"
+@model Billing.Web.Pages.Gateway.LiqPayModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="@Text.Culture">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@T["pay.liqpay.redirectTitle"]</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<main class="gateway">
+    <div class="card">
+        <div class="gateway-head">
+            <span class="gateway-logo">LiqPay</span>
+            @if (Model.Sandbox) { <span class="badge badge-warning">@T["pay.liqpay.sandbox"]</span> }
+        </div>
+        <p class="muted mb-0">@T["pay.liqpay.redirecting"]</p>
+        <h1 class="mb-0">@Fmt.Money(Model.Invoice!.Amount)</h1>
+        <p class="muted">@Model.Invoice.Number · @PayText.Invoice(Model.Invoice, T)</p>
+        <form method="post" action="@Billing.Infrastructure.Adapters.LiqPayProtocol.CheckoutUrl" accept-charset="utf-8" data-liqpay-autosubmit>
+            <input type="hidden" name="data" value="@Model.Data" />
+            <input type="hidden" name="signature" value="@Model.Signature" />
+            <button class="btn btn-primary btn-block" type="submit">@T["pay.liqpay.continue"]</button>
+        </form>
+        @if (Model.Sandbox) { <div class="test-cards mt">@T["pay.liqpay.testCards"]</div> }
+        <a class="btn btn-ghost btn-block mt" href="/Cabinet/Invoice?id=@Model.Invoice.Id">@T["gateway.cancel"]</a>
+    </div>
+</main>
+<script src="~/js/liqpay.js" asp-append-version="true"></script>
+</body>
+</html>

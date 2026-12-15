@@ -25,7 +25,14 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ISecretGenerator, SecretGenerator>();
         services.AddSingleton<INotificationSender, OutboxNotificationSender>();
-        services.AddSingleton<IPaymentGateway, SimulatedPaymentGateway>();
+        services.AddSingleton<SimulatedPaymentGateway>();
+        services.AddSingleton<LiqPayState>();
+        services.AddSingleton(sp => new LiqPayApi(new HttpClient { Timeout = TimeSpan.FromSeconds(15) },
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<LiqPayOptions>>()));
+        services.AddSingleton<LiqPayGateway>();
+        // Картки й гаманці: LiqPay (sandbox), якщо задано Payments:Provider=LiqPay і ключі; інакше симулятор.
+        services.AddSingleton<IPaymentGateway, RoutingPaymentGateway>();
+        services.AddScoped<LiqPayCallbackProcessor>();
         services.AddSingleton<IPdfRenderer, QuestPdfRenderer>();
         services.AddSingleton<NotificationTemplates>();
 

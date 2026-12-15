@@ -1,5 +1,6 @@
 @page
 @model MonitoringModel
+@inject Billing.Infrastructure.Adapters.LiqPayState LiqPay
 @{
     ViewData["Title"] = T["nav.admin.monitoring"];
 }
@@ -7,6 +8,14 @@
     <div><h1>@T["nav.admin.monitoring"]</h1><p class="subtitle">@T["admin.mon.subtitle"]</p></div>
     <div class="actions"><a class="btn btn-secondary" href="/health" target="_blank" rel="noopener">/health</a><a class="btn btn-ghost" href="/swagger" target="_blank" rel="noopener">Swagger</a></div>
 </div>
+@if (LiqPay.Misconfigured)
+{
+    <div class="alert alert-warning" role="alert">@T["pay.liqpay.adminMissingKeys"]</div>
+}
+else if (LiqPay.Enabled)
+{
+    <div class="alert alert-info" role="status">@(LiqPay.Sandbox ? T["pay.liqpay.adminEnabledSandbox"] : T["pay.liqpay.adminEnabled"])</div>
+}
 <div class="chips mb">
     <a class="chip @(!Model.Unack ? "active" : "")" href="?Unack=false">@T["support.all"]</a>
     <a class="chip @(Model.Unack ? "active" : "")" href="?Unack=true">@T["admin.mon.unack"]</a>

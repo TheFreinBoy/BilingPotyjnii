@@ -74,6 +74,20 @@ public class BalanceModel(PaymentService payments, BillingService billing, Profi
         return RedirectToPage();
     }, LoadAsync);
 
+    /// <summary>Швидкі періоди для історії операцій: ключ i18n і кількість днів (null — увесь час).</summary>
+    public static readonly (string Key, int? Days)[] Presets =
+        [("pay.period.7d", 7), ("pay.period.30d", 30), ("pay.period.3m", 90), ("pay.period.all", null)];
+
+    public static DateOnly Today => DateOnly.FromDateTime(Fmt.Local(DateTime.UtcNow));
+
+    /// <summary>Посилання на швидкий період (лише query-параметри, без JS).</summary>
+    public static string PresetHref(int? days) =>
+        days is null ? "/Cabinet/Balance#history" : $"/Cabinet/Balance?From={Today.AddDays(1 - days.Value):yyyy-MM-dd}&To={Today:yyyy-MM-dd}#history";
+
+    /// <summary>Чи збігається поточний фільтр зі швидким періодом.</summary>
+    public bool IsPreset(int? days) =>
+        days is null ? From is null && To is null : From == Today.AddDays(1 - days.Value) && To == Today;
+
     public static string TxBadge(FinancialTransaction t) => t.Status == TransactionStatus.Refunded ? "badge-muted"
         : t.Type switch
         {

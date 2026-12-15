@@ -89,6 +89,47 @@ docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet 
 - Ім'я файлу: `report-{тип}-{yyyyMMdd}.pdf`.
 - Швидкодія: таблиця на 20 000 рядків (4 колонки, кирилиця) рендериться приблизно за 4,5 с, це 741 сторінка і 3,5 МБ (Windows 11, .NET 10, після прогріву). За лінійною оцінкою 100 000 рядків — близько 22 с (окремо не замірялося). Повторити замір: `PDF_BENCH=1 dotnet test --filter Render_20kRows_Timing`.
 
+## Оплата через LiqPay (sandbox)
+
+За замовчуванням оплата карткою, Google Pay та Apple Pay йде через вбудований симулятор шлюзу
+(`/gateway/checkout`). Якщо задати провайдера LiqPay і ключі, ці платежі проходять через справжній
+LiqPay у тестовому режимі (`sandbox=1`, гроші не списуються):
+
+1. Зареєструйте мерчанта на [liqpay.ua](https://www.liqpay.ua) (це робить власник проєкту, не застосунок).
+   У бізнес-кабінеті → «Налаштування API» → тестові ключі: `sandbox_…` public і private key.
+2. Задайте змінні середовища (на сервері — у `/etc/potuzhniy.env`, локально — `dotnet user-secrets`).
+   Ключі **не** зберігаються в `appsettings.json` і в репозиторії, приватний ключ ніде не логується.
+
+   ```ini
+   Payments__Provider=LiqPay
+   LiqPay__PublicKey=sandbox_i0000000000
+   LiqPay__PrivateKey=sandbox_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   LiqPay__Sandbox=true
+   LiqPay__PublicBaseUrl=https://potuzhniy.com
+   ```
+
+   Після зміни: `systemctl restart potuzhniy`.
+3. Callback (server_url) передається в кожному платежі автоматично:
+   `https://potuzhniy.com/api/payments/liqpay/callback` (POST, поля `data` і `signature`).
+   Абонент повертається на `/gateway/liqpayresult/{id}`; якщо callback ще не дійшов (наприклад,
+   сайт на `localhost` недосяжний для LiqPay), сторінка сама перевіряє статус запитом `action=status`.
+
+Як це працює:
+- `data = base64(JSON)`, `signature = base64(sha1(private_key + data + private_key))`; підпис callback-у
+  перевіряється в постійному часі.
+- Статуси `success`/`sandbox` — оплачено, `failure`/`error`/`reversed` — відмова, решта
+  (`processing`, `wait_secure`, `3ds_verify` …) — очікування без змін балансу.
+- Зарахування йде тим самим ідемпотентним шляхом, що й для симулятора: повторний callback не
+  зараховується вдруге, сума й валюта (UAH) мають збігатися з інвойсом, callback за скасованим
+  рахунком відхиляється й потрапляє в аудит.
+- Повернення коштів для платежів LiqPay (ідентифікатор `LP-…`) іде через `action=refund`;
+  каскадне скасування бонусів працює як і раніше. Старі платежі симулятора повертаються симулятором.
+- Якщо `Payments__Provider=LiqPay`, але ключів немає, працює симулятор, а в «Адмін → Моніторинг»
+  з'являється попередження.
+
+Тестові картки LiqPay sandbox: `4242 4242 4242 4242` — успішна оплата, `4000 0000 0000 0002` — відмова
+(будь-який майбутній строк дії, будь-який CVV). Перевірте актуальний список у документації LiqPay.
+
 ## Версії інструментів
 
 | Інструмент | Версія | Де зафіксовано |

@@ -1,5 +1,6 @@
 @page
 @model InvoiceModel
+@inject Billing.Infrastructure.Adapters.LiqPayState LiqPay
 @{
     var i = Model.Invoice;
     ViewData["Title"] = T["cabinet.invoice.title", i.Number];
@@ -9,7 +10,7 @@
 <div class="page-head">
     <div>
         <h1>@T["cabinet.invoice.title", i.Number]</h1>
-        <p class="subtitle">@i.Description</p>
+        <p class="subtitle">@PayText.Invoice(i, T)</p>
     </div>
     <a class="btn btn-secondary" href="/Cabinet/Balance">@T["action.back"]</a>
 </div>
@@ -22,7 +23,7 @@ else if (i.Status == InvoiceStatus.Pending && last?.Status == AttemptStatus.Fail
 {
     <div class="alert alert-error" role="alert">
         <div><strong>@T["cabinet.invoice.failed"]</strong><br />@last.Error</div>
-        <form method="post" asp-route-id="@Model.Id" asp-page-handler="Gateway" class="inline" style="margin-left:auto">
+        <form method="post" asp-page-handler="Gateway" asp-route-id="@Model.Id" class="inline" style="margin-left:auto">
             <input type="hidden" name="channel" value="@last.Channel" />
             <button class="btn btn-sm btn-danger" type="submit">@T["cabinet.invoice.retry"]</button>
         </form>
@@ -73,7 +74,7 @@ else if (i.Status == InvoiceStatus.Pending && last?.Status == AttemptStatus.Fail
                         </dl>
                         @if (Model.Split.Success)
                         {
-                            <form method="post" asp-route-id="@Model.Id" asp-page-handler="Balance" class="mt"
+                            <form method="post" asp-page-handler="Balance" asp-route-id="@Model.Id" class="mt"
                                   data-confirm="@T["cabinet.invoice.balanceConfirm", Fmt.Points(Model.Split.FromBonus), Fmt.Money(Model.Split.FromMain), i.Description]" data-confirm-title="@T["cabinet.invoice.payTitle"]">
                                 <button class="btn btn-primary btn-block" type="submit">@T["cabinet.invoice.payBalance"]</button>
                             </form>
@@ -90,11 +91,16 @@ else if (i.Status == InvoiceStatus.Pending && last?.Status == AttemptStatus.Fail
                     <a class="btn btn-primary btn-block" href="/gateway/crypto/@Model.Crypto.Id">@T["crypto.open", Model.Crypto.Asset]</a>
                     <hr class="divider" />
                 }
+                @if (LiqPay.Enabled)
+                {
+                    <p class="row mb-0"><span class="badge badge-warning">@(LiqPay.Sandbox ? T["pay.liqpay.badgeSandbox"] : T["pay.liqpay.badge"])</span></p>
+                    @if (LiqPay.Sandbox) { <p class="small muted">@T["pay.liqpay.testCards"]</p> }
+                }
                 <p class="small muted">@T["cabinet.invoice.gatewayHint"]</p>
                 <div class="stack">
                     @foreach (var c in InvoiceModel.GatewayChannels)
                     {
-                        <form method="post" asp-route-id="@Model.Id" asp-page-handler="Gateway"
+                        <form method="post" asp-page-handler="Gateway" asp-route-id="@Model.Id"
                               data-confirm="@T["cabinet.invoice.gatewayConfirm", Fmt.Money(i.Amount), T.Enum(c)]" data-confirm-title="@T["cabinet.invoice.payTitle"]">
                             <input type="hidden" name="channel" value="@c" />
                             <button class="btn @(c == PaymentChannel.Card ? "btn-primary" : "btn-secondary") btn-block" type="submit">@T["cabinet.invoice.payWith", T.Enum(c)]</button>
@@ -103,8 +109,8 @@ else if (i.Status == InvoiceStatus.Pending && last?.Status == AttemptStatus.Fail
                 </div>
             }
             <hr class="divider" />
-            <form method="post" asp-route-id="@Model.Id" asp-page-handler="Cancel" data-confirm="@T["cabinet.invoice.cancelConfirm"]" data-confirm-danger>
-                <button class="btn btn-ghost btn-sm" type="submit">@T["cabinet.invoice.cancel"]</button>
+            <form method="post" asp-page-handler="Cancel" asp-route-id="@Model.Id" data-confirm="@T["cabinet.invoice.cancelConfirm"]" data-confirm-danger>
+                <button class="btn btn-ghost btn-sm" type="submit">@T["pay.cancel"]</button>
             </form>
         </div>
     }

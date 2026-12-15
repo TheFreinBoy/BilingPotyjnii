@@ -22,6 +22,7 @@ public sealed class NotificationTemplates
         [NotificationTypes.TopUp] = new("Рахунок поповнено", "Ваш рахунок поповнено на {amount}. Баланс: {balance}."),
         [NotificationTypes.PaymentFailed] = new("Оплата неуспішна", "Оплата інвойсу {invoice} на {amount} не пройшла: {reason}. Спробуйте ще раз."),
         [NotificationTypes.InvoicePaid] = new("Інвойс сплачено", "Інвойс {invoice} на {amount} сплачено.", false),
+        [NotificationTypes.InvoiceCancelled] = new("Рахунок скасовано", "Рахунок {invoice} на {amount} скасовано. Оплати за ним більше не приймаються.", false),
         [NotificationTypes.TariffActivated] = new("Тариф активовано", "Тариф «{tariff}» активний до {until}."),
         [NotificationTypes.TariffRenewed] = new("Тариф продовжено", "Тариф «{tariff}» автоматично продовжено до {until}. Списано {amount}."),
         [NotificationTypes.TariffRenewFailed] = new("Не вдалося продовжити тариф", "Недостатньо коштів для продовження тарифу «{tariff}» ({amount}). Поповніть рахунок."),
@@ -50,6 +51,7 @@ public static class NotificationTypes
     public const string TopUp = "topup";
     public const string PaymentFailed = "payment_failed";
     public const string InvoicePaid = "invoice_paid";
+    public const string InvoiceCancelled = "invoice_cancelled";
     public const string TariffActivated = "tariff_activated";
     public const string TariffRenewed = "tariff_renewed";
     public const string TariffRenewFailed = "tariff_renew_failed";

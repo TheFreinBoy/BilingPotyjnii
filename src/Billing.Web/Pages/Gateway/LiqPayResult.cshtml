@@ -1,0 +1,40 @@
+@page "{attemptId:int}"
+@model Billing.Web.Pages.Gateway.LiqPayResultModel
+@{
+    Layout = null;
+    var a = Model.Attempt!;
+    var i = Model.Invoice!;
+    var (cls, msg) = a.Status switch
+    {
+        AttemptStatus.Succeeded => ("alert-success", T["pay.liqpay.resultPaid", Fmt.Money(i.Amount)]),
+        AttemptStatus.Failed => ("alert-error", T["pay.liqpay.resultFailed", a.Error ?? ""]),
+        _ => ("alert-info", T["pay.liqpay.resultPending"]),
+    };
+}
+<!DOCTYPE html>
+<html lang="@Text.Culture">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@T["pay.liqpay.resultTitle"]</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<main class="gateway">
+    <div class="card">
+        <div class="gateway-head">
+            <span class="gateway-logo">LiqPay</span>
+            <span class="badge @(a.Status == AttemptStatus.Succeeded ? "badge-success" : a.Status == AttemptStatus.Failed ? "badge-danger" : "badge-warning")">@T.Enum(a.Status)</span>
+        </div>
+        <p class="muted mb-0">@i.Number · @PayText.Invoice(i, T)</p>
+        <h1>@Fmt.Money(i.Amount)</h1>
+        <div class="alert @cls" role="status">@msg</div>
+        @if (a.Status == AttemptStatus.Pending)
+        {
+            <a class="btn btn-secondary btn-block" href="/gateway/liqpayresult/@a.Id?t=@Model.Token">@T["pay.liqpay.recheck"]</a>
+        }
+        <a class="btn btn-primary btn-block mt" href="/Cabinet/Invoice?id=@i.Id">@T["gateway.return"]</a>
+    </div>
+</main>
+</body>
+</html>

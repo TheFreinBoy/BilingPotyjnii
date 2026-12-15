@@ -16,6 +16,8 @@ var config = builder.Configuration;
 // ---------- Рівні бізнес-логіки та зберігання даних ----------
 builder.Services.AddBilling(config.GetConnectionString("Billing") ?? "Data Source=billing.db");
 builder.Services.Configure<GatewayOptions>(config.GetSection("Gateway"));
+builder.Services.Configure<PaymentsOptions>(config.GetSection("Payments"));
+builder.Services.Configure<LiqPayOptions>(config.GetSection("LiqPay"));
 builder.Services.AddSingleton(sp =>
 {
     // Шаблони сповіщень зберігаються в конфігурації (Spec #18); значення з appsettings перекривають типові.
