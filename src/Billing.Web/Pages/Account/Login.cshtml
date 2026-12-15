@@ -1,0 +1,56 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = T["auth.login.title"];
+    Layout = "_AuthLayout";
+}
+<div class="card">
+    <h1>@T["auth.login.title"]</h1>
+    <p class="muted">@T["auth.login.subtitle"]</p>
+    <div class="tabs" role="tablist">
+        <a role="tab" class="@(Model.Mode == "password" ? "active" : "")" href="?mode=password">@T["auth.login.byPassword"]</a>
+        <a role="tab" class="@(Model.Mode == "code" ? "active" : "")" href="?mode=code">@T["auth.login.byCode"]</a>
+    </div>
+    @if (Model.Mode == "code")
+    {
+        <form method="post" asp-page-handler="RequestCode" class="stack">
+            <div class="field">
+                <label for="phone-c">@T["field.phone"]</label>
+                <input id="phone-c" type="tel" name="Phone" value="@Model.Phone" placeholder="+380 67 111 22 33" autocomplete="tel" required />
+            </div>
+            @if (!Model.CodeSent)
+            {
+                <button class="btn btn-secondary btn-block" type="submit">@T["auth.sendCode"]</button>
+            }
+        </form>
+        @if (Model.CodeSent)
+        {
+            <form method="post" asp-page-handler="Code" class="stack mt">
+                <input type="hidden" name="Phone" value="@Model.Phone" />
+                <div class="alert alert-info small">@T["auth.codeSent", Model.Phone ?? ""] <a href="/Dev/Sms" target="_blank">@T["auth.openSms"]</a></div>
+                <div class="field">
+                    <label for="code">@T["field.code"]</label>
+                    <input id="code" class="code-input" name="Code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required autofocus />
+                </div>
+                <button class="btn btn-primary btn-block" type="submit">@T["auth.login.submit"]</button>
+                <button class="btn btn-ghost btn-sm" type="submit" formaction="?handler=RequestCode&mode=code" formnovalidate>@T["auth.resendCode"]</button>
+            </form>
+        }
+    }
+    else
+    {
+        <form method="post" class="stack">
+            <div class="field">
+                <label for="phone">@T["field.phone"]</label>
+                <input id="phone" type="tel" name="Phone" value="@Model.Phone" placeholder="+380 67 111 22 33" autocomplete="username" required autofocus />
+            </div>
+            <div class="field">
+                <div class="row"><label for="password">@T["field.password"]</label><span class="spacer"></span><a class="small" href="/Account/ForgotPassword">@T["auth.forgot"]</a></div>
+                <input id="password" type="password" name="Password" autocomplete="current-password" required />
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">@T["auth.login.submit"]</button>
+        </form>
+    }
+    <hr class="divider" />
+    <p class="center mb-0">@T["auth.noAccount"] <a href="/Account/Register">@T["auth.register.link"]</a></p>
+</div>

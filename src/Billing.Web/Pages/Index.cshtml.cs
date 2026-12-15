@@ -1,12 +1,10 @@
+using Billing.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Billing.Web.Pages;
 
-public class IndexModel : PageModel
+public class IndexModel : AppPage
 {
-    public void OnGet()
-    {
-
-    }
+    public IActionResult OnGet() =>
+        User.Role() is { } role ? Redirect(SignInHelper.HomeFor(role)) : Redirect("/Account/Login");
 }

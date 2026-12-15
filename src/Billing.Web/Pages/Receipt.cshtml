@@ -1,0 +1,27 @@
+@page "/receipt/{token}"
+@model ReceiptModel
+@{
+    ViewData["Title"] = T["receipt.title"];
+    Layout = "_AuthLayout";
+}
+<div class="card">
+    @if (Model.Invoice is null)
+    {
+        <h1>@T["receipt.notFound"]</h1>
+    }
+    else
+    {
+        var i = Model.Invoice;
+        <h1>@T["receipt.title"]</h1>
+        <dl class="kv mt">
+            <dt>@T["col.number"]</dt><dd class="mono">@i.Number</dd>
+            <dt>@T["col.description"]</dt><dd>@i.Description</dd>
+            <dt>@T["col.amount"]</dt><dd><strong>@Fmt.Money(i.Amount)</strong></dd>
+            <dt>@T["col.status"]</dt><dd><span class="badge @(i.Status == InvoiceStatus.Paid ? "badge-success" : "badge-warning")">@T.Enum(i.Status)</span></dd>
+            <dt>@T["col.created"]</dt><dd>@Fmt.DateTime(i.CreatedAt)</dd>
+            <dt>@T["col.paidAt"]</dt><dd>@Fmt.DateTime(i.PaidAt)</dd>
+            <dt>@T["col.channel"]</dt><dd>@(i.Channel is null ? "—" : PaymentService.ChannelName(i.Channel.Value))</dd>
+        </dl>
+        <p class="small muted mt mb-0">@T["receipt.note"]</p>
+    }
+</div>

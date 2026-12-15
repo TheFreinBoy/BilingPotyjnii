@@ -1,0 +1,43 @@
+@page
+@model SmsModel
+@{
+    ViewData["Title"] = T["dev.sms.title"];
+}
+<div class="page-head">
+    <div>
+        <h1>@T["dev.sms.title"]</h1>
+        <p class="subtitle">@T["dev.sms.subtitle"]</p>
+    </div>
+    <form method="get" class="row">
+        <input type="search" name="phone" value="@Model.Phone" placeholder="+380…" aria-label="@T["field.phone"]" />
+        <button class="btn btn-secondary" type="submit">@T["action.filter"]</button>
+        <a class="btn btn-ghost" href="/Dev/Sms">@T["action.refresh"]</a>
+    </form>
+</div>
+<div class="card">
+    @if (Model.Messages.Count == 0)
+    {
+        <div class="empty"><strong>@T["dev.sms.empty"]</strong>@T["dev.sms.emptyHint"]</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>@T["col.time"]</th><th>@T["col.channel"]</th><th>@T["col.recipient"]</th><th>@T["col.message"]</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var m in Model.Messages)
+                {
+                    var code = System.Text.RegularExpressions.Regex.Match(m.Body, @"\b\d{6}\b").Value;
+                    <tr>
+                        <td class="nowrap">@Fmt.DateTime(m.CreatedAt)</td>
+                        <td><span class="badge badge-info">@m.Channel</span></td>
+                        <td class="mono nowrap">@m.Recipient</td>
+                        <td><strong>@m.Title</strong><br /><span class="muted">@m.Body</span></td>
+                        <td>@if (code.Length == 6) { <button type="button" class="btn btn-secondary btn-sm mono" data-copy="@code" data-copied="✓ @code">@code</button> }</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

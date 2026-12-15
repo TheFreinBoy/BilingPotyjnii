@@ -1,0 +1,17 @@
+@{
+    var flash = TempData["flash"] as string;
+}
+@if (!string.IsNullOrEmpty(flash))
+{
+    var parts = flash.Split('|', 2);
+    <div class="alert alert-@parts[0]" role="status" data-autohide>@parts[1]</div>
+}
+@if (!ViewContext.ModelState.IsValid && ViewContext.ModelState[string.Empty]?.Errors.Count > 0)
+{
+    <div class="alert alert-error" role="alert">
+        @foreach (var e in ViewContext.ModelState[string.Empty]!.Errors)
+        {
+            <div>@e.ErrorMessage</div>
+        }
+    </div>
+}

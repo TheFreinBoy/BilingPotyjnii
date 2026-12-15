@@ -1,0 +1,76 @@
+@page "{attemptId:int}"
+@model CheckoutModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="@Text.Culture">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@T["gateway.title"]</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<main class="gateway">
+    <div class="card">
+        <div class="gateway-head">
+            <span class="gateway-logo">PAY·SANDBOX</span>
+            <span class="badge badge-warning">@T["gateway.sandbox"]</span>
+        </div>
+        @if (Model.Invoice is null)
+        {
+            <div class="alert alert-error">@T["gateway.invalid"]</div>
+        }
+        else
+        {
+            <p class="muted mb-0">@T["gateway.merchant"]</p>
+            <h1 class="mb-0">@Fmt.Money(Model.Invoice.Amount)</h1>
+            <p class="muted">@Model.Invoice.Number · @Model.Invoice.Description · @PaymentService.ChannelName(Model.Attempt!.Channel)</p>
+            <partial name="_Flash" />
+            @if (Model.Done)
+            {
+                <div class="alert @(Model.Success ? "alert-success" : "alert-error")">@Model.ResultMessage</div>
+                <a class="btn btn-primary btn-block" href="@Model.ReturnUrl">@T["gateway.return"]</a>
+                @if (Model.Success)
+                {
+                    <form method="post" asp-page-handler="Replay" class="mt">
+                        <input type="hidden" name="sig" value="@Model.Sig" />
+                        <button class="btn btn-ghost btn-sm btn-block" type="submit">@T["gateway.replay"]</button>
+                        <p class="small muted center">@T["gateway.replayHint"]</p>
+                    </form>
+                }
+            }
+            else
+            {
+                <form method="post" class="stack">
+                    <input type="hidden" name="sig" value="@Model.Sig" />
+                    @if (Model.Attempt!.Channel is PaymentChannel.Card)
+                    {
+                        <div class="field">
+                            <label for="card">@T["gateway.card"]</label>
+                            <input id="card" name="CardNumber" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242" required />
+                        </div>
+                        <div class="grid-2">
+                            <div class="field"><label for="exp">@T["gateway.expiry"]</label><input id="exp" name="Expiry" placeholder="12/28" autocomplete="off" required /></div>
+                            <div class="field"><label for="cvv">CVV</label><input id="cvv" name="Cvv" inputmode="numeric" maxlength="3" autocomplete="off" required /></div>
+                        </div>
+                        <div class="test-cards">@T["gateway.testCards"]</div>
+                        <button class="btn btn-primary btn-block" type="submit">@T["gateway.pay", Fmt.Money(Model.Invoice.Amount)]</button>
+                    }
+                    else
+                    {
+                        <p>@T["gateway.wallet", PaymentService.ChannelName(Model.Attempt.Channel)]</p>
+                        <button class="btn btn-primary btn-block" type="submit" name="Outcome" value="approve">@T["gateway.approve"]</button>
+                        <button class="btn btn-secondary btn-block" type="submit" name="Outcome" value="decline">@T["gateway.decline"]</button>
+                    }
+                    <a class="btn btn-ghost btn-block" href="@Model.ReturnUrl">@T["gateway.cancel"]</a>
+                </form>
+            }
+        }
+        <p class="small muted center mt mb-0">@T["gateway.disclaimer"]</p>
+    </div>
+</main>
+<script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

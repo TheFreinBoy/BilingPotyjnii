@@ -1,52 +1,108 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+@inject NotificationCenter Center
+@{
+    var role = User.Identity?.IsAuthenticated == true ? User.Role() : null;
+    var path = Context.Request.Path.Value ?? "/";
+    var unread = role == UserRole.Subscriber || role == UserRole.Admin ? await Center.UnreadCountAsync(User.UserId()) : 0;
+    string Active(string href, bool exact = false) =>
+        (exact ? string.Equals(path.TrimEnd('/'), href, StringComparison.OrdinalIgnoreCase)
+               : path.StartsWith(href, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+    var culture = Text.Culture;
+}
+<!DOCTYPE html>
+<html lang="@culture">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Billing.Web</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <title>@ViewData["Title"] · @T["app.name"]</title>
+    <link rel="icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Billing.Web.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">Billing.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
+<a class="skip-link" href="#main">@T["layout.skip"]</a>
+<div class="app">
+    <aside class="sidebar" aria-label="@T["layout.navigation"]">
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">B</span>
+            <span>@T["app.name"]<small>@T["app.tagline"]</small></span>
+        </a>
+        <nav class="nav">
+            @if (role == UserRole.Subscriber)
+            {
+                <div class="nav-title">@T["nav.section.cabinet"]</div>
+                <a class="@Active("/Cabinet", true)" href="/Cabinet">@T["nav.home"]</a>
+                <a class="@Active("/Cabinet/Balance")" href="/Cabinet/Balance">@T["nav.balance"]</a>
+                <a class="@Active("/Cabinet/Tariffs")" href="/Cabinet/Tariffs">@T["nav.tariffs"]</a>
+                <a class="@Active("/Cabinet/MyTariffs")" href="/Cabinet/MyTariffs">@T["nav.mytariffs"]</a>
+                <a class="@Active("/Cabinet/Bonuses")" href="/Cabinet/Bonuses">@T["nav.bonuses"]</a>
+                <a class="@Active("/Cabinet/Usage")" href="/Cabinet/Usage">@T["nav.usage"]</a>
+                <a class="@Active("/Cabinet/Recommendations")" href="/Cabinet/Recommendations">@T["nav.recommendations"]</a>
+                <div class="nav-title">@T["nav.section.account"]</div>
+                <a class="@Active("/Cabinet/Notifications")" href="/Cabinet/Notifications">@T["nav.notifications"] @if (unread > 0) { <span class="count" aria-label="@T["layout.unread", unread]">@unread</span> }</a>
+                <a class="@Active("/Cabinet/Tickets")" href="/Cabinet/Tickets">@T["nav.tickets"]</a>
+                <a class="@Active("/Cabinet/Profile")" href="/Cabinet/Profile">@T["nav.profile"]</a>
+            }
+            else if (role == UserRole.Admin)
+            {
+                <div class="nav-title">@T["nav.section.admin"]</div>
+                <a class="@Active("/Admin", true)" href="/Admin">@T["nav.dashboard"]</a>
+                <a class="@Active("/Admin/Tariffs")" href="/Admin/Tariffs">@T["nav.admin.tariffs"]</a>
+                <a class="@Active("/Admin/Rules")" href="/Admin/Rules">@T["nav.admin.rules"]</a>
+                <a class="@Active("/Admin/Promotions")" href="/Admin/Promotions">@T["nav.admin.promotions"]</a>
+                <a class="@Active("/Admin/Transactions")" href="/Admin/Transactions">@T["nav.admin.transactions"]</a>
+                <a class="@Active("/Admin/Subscribers")" href="/Admin/Subscribers">@T["nav.admin.subscribers"]</a>
+                <a class="@Active("/Admin/Network")" href="/Admin/Network">@T["nav.admin.network"]</a>
+                <div class="nav-title">@T["nav.section.analytics"]</div>
+                <a class="@Active("/Admin/Reports")" href="/Admin/Reports">@T["nav.admin.reports"]</a>
+                <a class="@Active("/Admin/Audit")" href="/Admin/Audit">@T["nav.admin.audit"]</a>
+                <a class="@Active("/Admin/Monitoring")" href="/Admin/Monitoring">@T["nav.admin.monitoring"] @if (unread > 0) { <span class="count">@unread</span> }</a>
+                <div class="nav-title">@T["nav.section.support"]</div>
+                <a class="@Active("/Support", true)" href="/Support">@T["nav.support.search"]</a>
+                <a class="@Active("/Support/Tickets")" href="/Support/Tickets">@T["nav.support.tickets"]</a>
+            }
+            else if (role == UserRole.Support)
+            {
+                <div class="nav-title">@T["nav.section.support"]</div>
+                <a class="@Active("/Support", true)" href="/Support">@T["nav.support.search"]</a>
+                <a class="@Active("/Support/Tickets")" href="/Support/Tickets">@T["nav.support.tickets"]</a>
+            }
+            else
+            {
+                <a class="@Active("/Account/Login")" href="/Account/Login">@T["nav.login"]</a>
+                <a class="@Active("/Account/Register")" href="/Account/Register">@T["nav.register"]</a>
+            }
         </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+        <div class="sidebar-foot">
+            <a href="/swagger">@T["nav.api"]</a>
+            <a href="/Dev/Sms">@T["nav.sms"]</a>
+        </div>
+    </aside>
+    <div class="main">
+        <header class="topbar">
+            <form method="post" action="/Culture" class="lang-switch" aria-label="@T["layout.language"]">
+                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                <button type="submit" name="culture" value="uk" aria-pressed="@(culture == "uk" ? "true" : "false")">УКР</button>
+                <button type="submit" name="culture" value="en" aria-pressed="@(culture == "en" ? "true" : "false")">ENG</button>
+            </form>
+            @if (role is not null)
+            {
+                <div class="who">
+                    <strong>@User.Identity!.Name</strong>
+                    <small>@T[$"role.{role}"] · @Fmt.Phone(User.Phone())</small>
+                </div>
+                <form method="post" action="/Account/Logout" class="inline">
+                    <button class="btn btn-secondary btn-sm" type="submit">@T["nav.logout"]</button>
+                </form>
+            }
+        </header>
+        <main id="main" class="content">
+            <partial name="_Flash" />
             @RenderBody()
         </main>
     </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Billing.Web - <a asp-area="" asp-page="/Privacy">Privacy</a>
-        </div>
-    </footer>
-
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-
-    @await RenderSectionAsync("Scripts", required: false)
+</div>
+<partial name="_ConfirmDialog" />
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

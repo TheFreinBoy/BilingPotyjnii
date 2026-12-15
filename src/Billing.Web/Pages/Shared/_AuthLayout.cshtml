@@ -1,0 +1,45 @@
+@{
+    var culture = Text.Culture;
+}
+<!DOCTYPE html>
+<html lang="@culture">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · @T["app.name"]</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="auth">
+    <section class="auth-hero" aria-hidden="true">
+        <a class="brand" href="/" style="color:#fff"><span class="brand-mark">B</span><span>@T["app.name"]<small style="color:rgba(255,255,255,.7)">@T["app.tagline"]</small></span></a>
+        <div>
+            <h1>@T["auth.hero.title"]</h1>
+            <p>@T["auth.hero.text"]</p>
+            <div class="mt-2">
+                <div class="feature"><span class="icon">₴</span><div><b>@T["auth.hero.f1"]</b><span>@T["auth.hero.f1.text"]</span></div></div>
+                <div class="feature"><span class="icon">★</span><div><b>@T["auth.hero.f2"]</b><span>@T["auth.hero.f2.text"]</span></div></div>
+                <div class="feature"><span class="icon">⇅</span><div><b>@T["auth.hero.f3"]</b><span>@T["auth.hero.f3.text"]</span></div></div>
+            </div>
+        </div>
+        <small style="color:rgba(255,255,255,.6)">@T["auth.hero.foot"]</small>
+    </section>
+    <main class="auth-panel" id="main">
+        <div class="auth-card">
+            <div class="auth-top">
+                <span class="muted small"><a href="/Dev/Sms">@T["nav.sms"]</a></span>
+                <form method="post" action="/Culture" class="lang-switch">
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                    <button type="submit" name="culture" value="uk" aria-pressed="@(culture == "uk" ? "true" : "false")">УКР</button>
+                    <button type="submit" name="culture" value="en" aria-pressed="@(culture == "en" ? "true" : "false")">ENG</button>
+                </form>
+            </div>
+            <partial name="_Flash" />
+            @RenderBody()
+        </div>
+    </main>
+</div>
+<partial name="_ConfirmDialog" />
+<script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>
