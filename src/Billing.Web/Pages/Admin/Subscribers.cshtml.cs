@@ -42,9 +42,9 @@ public class SubscribersModel(AdminService admin, BillingService billing, Billin
         return Back();
     }, LoadAsync);
 
-    public Task<IActionResult> OnPostAccountAsync(int id, AccountType accountType, decimal creditLimit, string? region) => Run(async () =>
+    public Task<IActionResult> OnPostAccountAsync(int id, AccountType accountType, decimal creditLimit, string? subscriberRegion) => Run(async () =>
     {
-        await admin.SetAccountAsync(id, accountType, creditLimit, region, Actor);
+        await admin.SetAccountAsync(id, accountType, creditLimit, subscriberRegion, Actor);
         Flash(T["account.saved"]);
         return Back();
     }, LoadAsync);

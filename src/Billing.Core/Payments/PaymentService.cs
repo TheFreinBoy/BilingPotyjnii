@@ -38,7 +38,8 @@ public sealed class PaymentService(
     TimeProvider clock)
 {
     public static readonly PaymentChannel[] GatewayChannels =
-        [PaymentChannel.Card, PaymentChannel.GooglePay, PaymentChannel.ApplePay, PaymentChannel.Crypto];
+        [PaymentChannel.Card, PaymentChannel.GooglePay, PaymentChannel.ApplePay];
+    // Криптовалюта — окремий симульований провайдер (CryptoPaymentService, /gateway/crypto/{id}).
 
     // ---------- Інвойси ----------
 

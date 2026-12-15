@@ -78,4 +78,16 @@
             <div class="full"><button class="btn btn-primary" type="submit">@T["action.save"]</button></div>
         </form>
     </div>
+    <div class="card">
+        <h2>@T["crypto.admin.title"]</h2>
+        <p class="muted small">@T["crypto.admin.hint"]</p>
+        <form method="post" asp-page="/Admin/Rules" asp-page-handler="Crypto" class="form-grid">
+            @foreach (var (a, rate) in Model.CryptoRates)
+            {
+                <div class="field"><label for="cr-@a">@a (@Billing.Core.Payments.CryptoPaymentService.Network(a)), ₴</label>
+                    <input id="cr-@a" type="number" step="0.0001" min="0.0001" name="Rates[@a]" value="@rate.ToString(System.Globalization.CultureInfo.InvariantCulture)" /></div>
+            }
+            <div class="full"><button class="btn btn-primary" type="submit">@T["action.save"]</button></div>
+        </form>
+    </div>
 </div>

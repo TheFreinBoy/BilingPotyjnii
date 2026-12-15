@@ -139,7 +139,7 @@ public sealed class AdminService(IBillingDb db, IAuditLog audit, TimeProvider cl
                 var phones = await db.Users.ToDictionaryAsync(u => u.Id, u => u.Phone, ct);
                 var rows = tx.OrderBy(t => t.CreatedAt).Select(t => (IReadOnlyList<object?>)
                 [
-                    t.Id, t.CreatedAt, phones.GetValueOrDefault(t.UserId), t.Type.ToString(), t.Channel?.ToString(),
+                    t.Id, t.CreatedAt, phones.GetValueOrDefault(t.UserId), t.Type.ToString(), t.Channel is null ? null : PaymentService.ChannelName(t.Channel.Value),
                     t.Amount, t.MoneyAmount, t.BonusAmount, t.Status.ToString(), t.TariffVersion, t.Description,
                 ]).ToList();
                 return new ReportTable($"Транзакції {period}", ["ID", "Час (UTC)", "Абонент", "Тип", "Канал", "Сума", "З балансу", "Бонусами", "Статус", "Версія тарифу", "Опис"], rows);
@@ -164,13 +164,14 @@ public sealed class AdminService(IBillingDb db, IAuditLog audit, TimeProvider cl
                 var refunds = mine.Where(t => t.Type == TransactionType.Refund).Sum(t => t.Amount);
                 var count = regionOf.Values.Count(r => r == region);
                 var net = gross - refunds;
-                return (Region: region, Count: count, Gross: gross, Refunds: refunds, Net: net, Arpu: count == 0 ? 0 : Money.Round(net / count));
+                var crypto = mine.Where(t => IsRevenue(t) && t.Channel == PaymentChannel.Crypto).Sum(t => t.Amount);
+                return (Region: region, Count: count, Gross: gross, Refunds: refunds, Net: net, Arpu: count == 0 ? 0 : Money.Round(net / count), Crypto: crypto);
             })
             .OrderByDescending(r => r.Net).ThenBy(r => r.Region == none).ThenBy(r => r.Region, StringComparer.Ordinal)
-            .Select(r => (IReadOnlyList<object?>)[r.Region, r.Count, r.Gross, r.Refunds, r.Net, r.Arpu])
+            .Select(r => (IReadOnlyList<object?>)[r.Region, r.Count, r.Gross, r.Refunds, r.Net, r.Arpu, r.Crypto])
             .ToList();
         return new ReportTable($"Доходи за регіонами {period}",
-            ["Регіон", "Абонентів", "Поповнення та оплати, грн", "Повернення, грн", "Чистий дохід, грн", "ARPU, грн"], rows);
+            ["Регіон", "Абонентів", "Поповнення та оплати, грн", "Повернення, грн", "Чистий дохід, грн", "ARPU, грн", "З них Криптовалюта, грн"], rows);
     }
 
     public void RecordExport(Actor actor, ReportType type, string format, DateTime from, DateTime to) =>

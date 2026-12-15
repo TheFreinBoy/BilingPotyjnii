@@ -353,7 +353,7 @@ public sealed class BillingExtensionsTests : IDisposable
         };
         _t.Db.Transactions.AddRange(
             Tx(k1, TransactionType.TopUp, 300), Tx(k2, TransactionType.TopUp, 100), Tx(k1, TransactionType.Refund, 50),
-            Tx(lviv, TransactionType.TopUp, 200), Tx(lviv, TransactionType.TopUp, 999, PaymentChannel.Promo),
+            Tx(lviv, TransactionType.TopUp, 200, PaymentChannel.Crypto), Tx(lviv, TransactionType.TopUp, 999, PaymentChannel.Promo),
             Tx(none, TransactionType.Charge, 70));
         await _t.Db.SaveChangesAsync();
 
@@ -362,10 +362,10 @@ public sealed class BillingExtensionsTests : IDisposable
 
         // Assert
         var rows = report.Rows.ToDictionary(r => (string)r[0]!, r => r.Skip(1).Select(v => Convert.ToDecimal(v)).ToArray());
-        // Абонентів, поповнення, повернення, чистий дохід, ARPU (промокоди й списання — не дохід).
-        Assert.Equal([2m, 400m, 50m, 350m, 175m], rows["м. Київ"]);
-        Assert.Equal([1m, 200m, 0m, 200m, 200m], rows["Львівська"]);
-        Assert.Equal([1m, 0m, 0m, 0m, 0m], rows["Не вказано"]);
+        // Абонентів, поповнення, повернення, чистий дохід, ARPU, з них криптовалюта (промокоди й списання — не дохід).
+        Assert.Equal([2m, 400m, 50m, 350m, 175m, 0m], rows["м. Київ"]);
+        Assert.Equal([1m, 200m, 0m, 200m, 200m, 200m], rows["Львівська"]);
+        Assert.Equal([1m, 0m, 0m, 0m, 0m, 0m], rows["Не вказано"]);
         Assert.Equal("м. Київ", report.Rows[0][0]);
     }
 }

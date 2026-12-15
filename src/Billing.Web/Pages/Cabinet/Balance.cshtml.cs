@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Billing.Web.Pages.Cabinet;
 
 /// <summary>Баланс, поповнення (картка, гаманці, термінал, промокод), докупка пакетів, історія операцій (Spec #10, US3).</summary>
-public class BalanceModel(PaymentService payments, BillingService billing, ProfileService profiles) : AppPage
+public class BalanceModel(PaymentService payments, BillingService billing, ProfileService profiles, CryptoPaymentService crypto) : AppPage
 {
     public static readonly PaymentChannel[] TopUpChannels =
         [PaymentChannel.Card, PaymentChannel.GooglePay, PaymentChannel.ApplePay, PaymentChannel.Crypto, PaymentChannel.Terminal];
@@ -20,6 +20,8 @@ public class BalanceModel(PaymentService payments, BillingService billing, Profi
     [BindProperty] public PaymentChannel Channel { get; set; } = PaymentChannel.Card;
     [BindProperty] public string IdemKey { get; set; } = "";
     [BindProperty] public string? PromoCode { get; set; }
+    [BindProperty] public CryptoAsset Asset { get; set; } = CryptoAsset.USDT;
+    public IReadOnlyDictionary<CryptoAsset, decimal> CryptoRates { get; private set; } = new Dictionary<CryptoAsset, decimal>();
 
     public User Me { get; private set; } = null!;
     public decimal Bonus { get; private set; }
@@ -36,6 +38,7 @@ public class BalanceModel(PaymentService payments, BillingService billing, Profi
         DateTime? to = To is null ? null : DateTime.SpecifyKind(To.Value.AddDays(1).ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
         Transactions = await payments.TransactionsAsync(UserId, from, to);
         Addons = await billing.AddonOffersAsync();
+        CryptoRates = await crypto.RatesAsync();
         if (string.IsNullOrEmpty(IdemKey)) IdemKey = NewIdemKey();
     }
 
@@ -44,6 +47,12 @@ public class BalanceModel(PaymentService payments, BillingService billing, Profi
     public Task<IActionResult> OnPostTopUpAsync() => Run(async () =>
     {
         var amount = Money.Parse(Amount);
+        if (Channel == PaymentChannel.Crypto)
+        {
+            // Симульований крипто-провайдер: курс фіксується на 15 хв, рахунок зараховується в гривні.
+            var c = await crypto.CreateAsync(UserId, amount, Asset, IdemKey);
+            return Redirect($"/gateway/crypto/{c.Id}");
+        }
         var invoice = await payments.CreateTopUpInvoiceAsync(UserId, amount, Channel, IdemKey);
         if (invoice.Status != InvoiceStatus.Pending || Channel == PaymentChannel.Terminal)
             return Redirect($"/Cabinet/Invoice?id={invoice.Id}");

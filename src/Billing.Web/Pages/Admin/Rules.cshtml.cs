@@ -10,7 +10,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Billing.Web.Pages.Admin;
 
 /// <summary>Правила пріоритетів тарифікації (Spec #21), вікові категорії (FR 1.2.1, 1.2.2), повноваження підтримки.</summary>
-public class RulesModel(ChargingRulesService rules, SettingsService settings, BonusService bonuses, BillingDbContext db) : AppPage
+public class RulesModel(ChargingRulesService rules, SettingsService settings, BonusService bonuses, BillingDbContext db,
+    Billing.Core.Payments.CryptoPaymentService crypto) : AppPage
 {
     public List<ChargingRule> Rules { get; private set; } = [];
     [BindProperty] public List<RuleRow> Rows { get; set; } = [];
@@ -21,6 +22,8 @@ public class RulesModel(ChargingRulesService rules, SettingsService settings, Bo
     [BindProperty(SupportsGet = true)] public string? TestPhone { get; set; }
     [BindProperty(SupportsGet = true)] public string? TestAmount { get; set; }
     public TestResult? Test { get; private set; }
+    public IReadOnlyDictionary<Billing.Core.Payments.CryptoAsset, decimal> CryptoRates { get; private set; } = new Dictionary<Billing.Core.Payments.CryptoAsset, decimal>();
+    [BindProperty] public Dictionary<Billing.Core.Payments.CryptoAsset, string?> Rates { get; set; } = [];
 
     public sealed class RuleRow
     {
@@ -39,7 +42,21 @@ public class RulesModel(ChargingRulesService rules, SettingsService settings, Bo
         SeniorMinAge = await settings.GetIntAsync(SettingKeys.SeniorMinAge);
         RefundCap = StaffInput.Str(await settings.GetDecimalAsync(SettingKeys.SupportRefundCap));
         DefaultLimitMb = await settings.GetIntAsync(SettingKeys.DefaultMonthlyLimitMb);
+        CryptoRates = await crypto.RatesAsync();
     }
+
+    /// <summary>Демо-курси симульованого крипто-провайдера (грн за 1 одиницю), з аудитом.</summary>
+    public Task<IActionResult> OnPostCryptoAsync() => Run(async () =>
+    {
+        var current = await crypto.RatesAsync();
+        foreach (var (asset, raw) in Rates)
+        {
+            var rate = StaffInput.Dec(raw, asset.ToString());
+            if (current.GetValueOrDefault(asset) != rate) await crypto.SetRateAsync(asset, rate, Actor);
+        }
+        Flash(T["crypto.admin.saved"]);
+        return RedirectToPage();
+    }, LoadAsync);
 
     public Task<IActionResult> OnGetAsync() => Run(async () =>
     {
@@ -53,7 +70,7 @@ public class RulesModel(ChargingRulesService rules, SettingsService settings, Bo
             var bonus = await bonuses.AvailableAsync(user.Id);
             var order = await rules.GetOrderAsync();
             // Лише попередній розрахунок — нічого не списується.
-            Test = new TestResult(phone, amount, bonus, user.Balance, order, SplitBilling.Split(amount, bonus, user.Balance, order));
+            Test = new TestResult(phone, amount, bonus, user.Balance, order, SplitBilling.Split(amount, bonus, user.AvailableFunds, order));
         }
         return Page();
     });

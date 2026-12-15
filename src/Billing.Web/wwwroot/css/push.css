@@ -13,3 +13,12 @@
 .notif-prefs .push-browser { margin-top: 1rem; padding-top: 1rem; border-top: 2px dashed var(--ink, #14161f); }
 .badge-push { font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .push-toast { transition: none; } }
+
+/* Симулятор крипто-провайдера (/gateway/crypto/{id}) */
+.crypto-box { display: grid; grid-template-columns: 150px 1fr; gap: 1rem; align-items: start; margin: 1rem 0; }
+.crypto-code { width: 150px; height: 150px; border: var(--line, 2px solid #14161f); border-radius: 10px; image-rendering: pixelated; }
+.crypto-address { display: block; word-break: break-all; padding: .5rem .6rem; background: var(--surface-2, #f1ede2); border: 2px dashed var(--ink, #14161f); border-radius: 8px; font-size: .82rem; }
+.crypto-timer { font-weight: 700; }
+.crypto-timer strong { font-variant-numeric: tabular-nums; font-size: 1.2rem; }
+.crypto-timer.expired strong { color: var(--coral, #ff7a59); }
+@media (max-width: 520px) { .crypto-box { grid-template-columns: 1fr; } }

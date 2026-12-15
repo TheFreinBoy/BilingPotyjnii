@@ -1,0 +1,70 @@
+@page "{id:int}"
+@model CryptoModel
+@{
+    Layout = null;
+    var c = Model.Invoice;
+}
+<!DOCTYPE html>
+<html lang="@Text.Culture">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@T["crypto.title"]</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/push.css" asp-append-version="true" />
+</head>
+<body>
+<main class="gateway">
+    <div class="card">
+        <div class="gateway-head">
+            <span class="gateway-logo">CRYPTO·SIM</span>
+            <span class="badge badge-warning">@T["crypto.simulation"]</span>
+        </div>
+        <div class="alert alert-warning">@T["crypto.warning"]</div>
+        <partial name="_Flash" />
+        @if (c is not null)
+        {
+            <p class="muted mb-0">@T["gateway.merchant"] · @Model.Main.Number</p>
+            <h1 class="mb-0">@Fmt.Money(c.AmountUah)</h1>
+            <p class="muted">= <strong class="mono">@c.CryptoAmount.ToString("0.########", System.Globalization.CultureInfo.InvariantCulture) @c.Asset</strong>
+                (@CryptoPaymentService.Network(c.Asset)) · @T["crypto.rate", Fmt.Money(c.Rate), c.Asset]</p>
+
+            @if (Model.Status == CryptoInvoiceStatus.Paid)
+            {
+                <div class="alert alert-success">@T["crypto.paid", Fmt.Money(c.AmountUah)]</div>
+                <a class="btn btn-primary btn-block" href="/Cabinet/Balance">@T["gateway.return"]</a>
+                <form method="post" asp-page="/Gateway/Crypto" asp-route-id="@c.Id" asp-page-handler="Replay" class="mt">
+                    <button class="btn btn-ghost btn-sm btn-block" type="submit">@T["gateway.replay"]</button>
+                    <p class="small muted center">@T["gateway.replayHint"]</p>
+                </form>
+            }
+            else if (Model.Status == CryptoInvoiceStatus.Expired)
+            {
+                <div class="alert alert-error">@T["crypto.expired"]</div>
+                <a class="btn btn-primary btn-block" href="/Cabinet/Balance#topup">@T["crypto.again"]</a>
+            }
+            else
+            {
+                <div class="crypto-box">
+                    @Html.Raw(Model.QrSvg)
+                    <div class="stack">
+                        <span class="small muted">@T["crypto.address"]</span>
+                        <code class="crypto-address">@c.Address</code>
+                        <button type="button" class="btn btn-secondary btn-sm" data-copy="@c.Address" data-copied="✓">@T["crypto.copy"]</button>
+                        <span class="small muted">@T["crypto.codeHint"]</span>
+                    </div>
+                </div>
+                <p class="crypto-timer">@T["crypto.timer"] <strong data-countdown="@Model.SecondsLeft">@(Model.SecondsLeft / 60):@((Model.SecondsLeft % 60).ToString("00"))</strong></p>
+                <form method="post" asp-page="/Gateway/Crypto" asp-route-id="@c.Id" asp-page-handler="Simulate" class="stack">
+                    <button class="btn btn-primary btn-block" type="submit">@T["crypto.simulate"]</button>
+                    <a class="btn btn-ghost btn-block" href="/Cabinet/Balance">@T["gateway.cancel"]</a>
+                </form>
+            }
+        }
+        <p class="small muted center mt mb-0">@T["crypto.disclaimer"]</p>
+    </div>
+</main>
+<script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/crypto.js" asp-append-version="true"></script>
+</body>
+</html>

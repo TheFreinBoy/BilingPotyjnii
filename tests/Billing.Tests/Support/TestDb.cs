@@ -43,6 +43,7 @@ public sealed class TestDb : IDisposable
     public LedgerService Ledger { get; }
     public TariffService Tariffs { get; }
     public PaymentService Payments { get; }
+    public CryptoPaymentService Crypto { get; }
     public BillingService Billing { get; }
     public RecommendationService Recommendations { get; }
     public SupportService Support { get; }
@@ -72,6 +73,7 @@ public sealed class TestDb : IDisposable
         Ledger = new LedgerService(Db, Bonuses, Rules, Audit, Clock);
         Tariffs = new TariffService(Db, Ledger, Notifications, Audit, Clock);
         Payments = new PaymentService(Db, Gateway.Object, Tariffs, Ledger, Bonuses, Notifications, Monitoring, Settings, Audit, Clock);
+        Crypto = new CryptoPaymentService(Db, Payments, Settings, Audit, Clock);
         Billing = new BillingService(Db, Ledger, Bonuses, Rules, Notifications, Audit, Clock);
         Recommendations = new RecommendationService(Db, Notifications, Clock);
         Support = new SupportService(Db, Billing, Bonuses, Notifications, Audit, Clock);

@@ -23,6 +23,10 @@ public sealed class SettingsService(IBillingDb db, IAuditLog audit, TimeProvider
         [SettingKeys.SeniorMinAge] = "60",
         [SettingKeys.DefaultMonthlyLimitMb] = "0",
         [SettingKeys.SupportRefundCap] = "500",
+        // Демо-курси симульованого крипто-провайдера, грн за 1 одиницю (Payments.CryptoPaymentService).
+        ["crypto.rate.usdt"] = "41.5",
+        ["crypto.rate.btc"] = "4200000",
+        ["crypto.rate.eth"] = "150000",
     };
 
     public async Task<string> GetAsync(string key, CancellationToken ct = default)

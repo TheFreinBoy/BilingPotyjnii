@@ -44,7 +44,7 @@
                                 @foreach (var t in Enum.GetValues<AccountType>()) { <option value="@t" selected="@(u.AccountType == t)">@T.Enum(t)</option> }
                             </select>
                             <input type="number" name="creditLimit" min="0" max="50000" step="50" value="@u.CreditLimit.ToString(System.Globalization.CultureInfo.InvariantCulture)" style="width:90px" aria-label="@T["account.creditLimit"]" title="@T["account.creditLimit"]" />
-                            <select name="region" aria-label="@T["field.region"]" style="max-width:150px">
+                            <select name="subscriberRegion" aria-label="@T["field.region"]" style="max-width:150px">
                                 <option value="">—</option>
                                 @foreach (var r in Regions.All) { <option value="@r" selected="@(u.Region == r)">@r</option> }
                             </select>

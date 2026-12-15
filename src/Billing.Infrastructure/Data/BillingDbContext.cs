@@ -31,6 +31,7 @@ public class BillingDbContext(DbContextOptions<BillingDbContext> options) : DbCo
     public DbSet<BonusExchangeOffer> BonusExchangeOffers => Set<BonusExchangeOffer>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<PaymentAttempt> PaymentAttempts => Set<PaymentAttempt>();
+    public DbSet<CryptoInvoice> CryptoInvoices => Set<CryptoInvoice>();
     public DbSet<FinancialTransaction> Transactions => Set<FinancialTransaction>();
     public DbSet<PromoCode> PromoCodes => Set<PromoCode>();
     public DbSet<PromoRedemption> PromoRedemptions => Set<PromoRedemption>();
@@ -109,6 +110,11 @@ public class BillingDbContext(DbContextOptions<BillingDbContext> options) : DbCo
             e.HasIndex(x => new { x.UserId, x.CreatedAt });
         });
         m.Entity<PromoCode>().HasIndex(x => x.Code).IsUnique();
+        m.Entity<CryptoInvoice>(e =>
+        {
+            e.HasIndex(x => x.InvoiceId).IsUnique();
+            e.HasIndex(x => x.UserId);
+        });
         m.Entity<PromoRedemption>(e =>
         {
             e.HasIndex(x => new { x.PromoCodeId, x.UserId }).IsUnique();

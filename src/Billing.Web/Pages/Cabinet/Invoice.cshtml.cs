@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Billing.Web.Pages.Cabinet;
 
 /// <summary>Інвойс: оплата з балансу/бонусів (Split Billing), через шлюз, повторна спроба (FR 2.4.1, 2.4.7, Spec #11–12).</summary>
-public class InvoiceModel(PaymentService payments, LedgerService ledger, ProfileService profiles) : AppPage
+public class InvoiceModel(PaymentService payments, LedgerService ledger, ProfileService profiles, CryptoPaymentService crypto) : AppPage
 {
     public static readonly PaymentChannel[] GatewayChannels = PaymentService.GatewayChannels;
 
@@ -16,6 +16,7 @@ public class InvoiceModel(PaymentService payments, LedgerService ledger, Profile
     public List<PaymentAttempt> Attempts { get; private set; } = [];
     public SplitResult? Split { get; private set; }
     public User Me { get; private set; } = null!;
+    public CryptoInvoice? Crypto { get; private set; }
     public PaymentAttempt? LastAttempt => Attempts.FirstOrDefault();
 
     private async Task LoadAsync()
@@ -23,6 +24,7 @@ public class InvoiceModel(PaymentService payments, LedgerService ledger, Profile
         Invoice = await payments.GetInvoiceAsync(Id, UserId);
         Attempts = await payments.AttemptsAsync(Id);
         Me = await profiles.GetAsync(UserId);
+        Crypto = await crypto.ForInvoiceAsync(Id, UserId);
         if (Invoice.Status == InvoiceStatus.Pending && Invoice.Purpose != InvoicePurpose.TopUp)
             Split = await ledger.PreviewAsync(Me, Invoice.Amount);
     }

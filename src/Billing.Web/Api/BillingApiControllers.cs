@@ -202,3 +202,27 @@ public sealed class MyNotificationsApiController(Billing.Core.Notifications.Noti
 
 public sealed record PushItemDto(int Id, string Title, string Body, DateTime CreatedAt);
 public sealed record PushFeedDto(int LastId, int Unread, IReadOnlyList<PushItemDto> Items);
+
+/// <summary>Callback симульованого крипто-провайдера: надходження на демо-адресу крипто-рахунку.</summary>
+[ApiController]
+[Route("api/payments/crypto")]
+public sealed class CryptoCallbackApiController(CryptoPaymentService crypto, IOptions<GatewayOptions> gateway) : ControllerBase
+{
+    /// <summary>Підпис payload для X-Signature: HMAC-SHA256("cryptoInvoiceId|txHash|cryptoAmount") спільним секретом шлюзу.</summary>
+    public static string Payload(int cryptoInvoiceId, string txHash, decimal cryptoAmount) =>
+        FormattableString.Invariant($"{cryptoInvoiceId}|{txHash}|{cryptoAmount:0.########}");
+
+    /// <summary>
+    /// Надходження коштів. Той самий ідемпотентний шлях, що й для карток: повторний callback з тим самим
+    /// txHash повертає Duplicate; прострочений рахунок (курс фіксується на 15 хв) — Declined.
+    /// </summary>
+    [HttpPost("callback")]
+    public async Task<ActionResult<CallbackOutcome>> Callback([FromBody] CryptoCallbackDto dto, [FromHeader(Name = "X-Signature")] string? signature, CancellationToken ct)
+    {
+        if (!SimulatedPaymentGateway.Verify(Payload(dto.CryptoInvoiceId, dto.TxHash, dto.CryptoAmount), signature ?? "", gateway.Value.Secret))
+            return Unauthorized(new ProblemDetails { Status = 401, Title = "INVALID_SIGNATURE" });
+        return await crypto.HandleDepositAsync(dto.CryptoInvoiceId, dto.TxHash, dto.CryptoAmount, ct);
+    }
+}
+
+public sealed record CryptoCallbackDto(int CryptoInvoiceId, string TxHash, decimal CryptoAmount);
