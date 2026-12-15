@@ -13,7 +13,7 @@ namespace Billing.Web.Infrastructure;
 /// </summary>
 public static class SpendingChart
 {
-    private const int W = 720, H = 280, L = 60, R = 16, Top = 18, B = 34;
+    private const int W = 960, H = 300, L = 64, R = 16, Top = 18, B = 34;
 
     public static decimal NiceMax(decimal max)
     {
@@ -42,7 +42,7 @@ public static class SpendingChart
         var plotW = W - L - R;
         var plotH = H - Top - B;
         var slot = data.Count == 0 ? plotW : (double)plotW / data.Count;
-        var barW = Math.Min(38, slot * 0.58);
+        var barW = Math.Min(44, slot * 0.56);
         double Y(decimal v) => Top + plotH - (double)(v / max) * plotH;
 
         var total = data.Sum(d => d.Total);

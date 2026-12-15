@@ -6,6 +6,8 @@
    Текст на лаймових/жовтих/блакитних/коралових плашках лишається темним (--on-accent). */
 
 :root { --on-accent: #14161f; --ink-fill: #14161f; }
+/* Атрибут hidden сильніший за display: inline-flex у .btn/.badge (кнопки push і встановлення ховаються скриптом). */
+[hidden] { display: none !important; }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -80,6 +82,7 @@
 [data-theme="dark"] input[readonly] { background: #1e2230; }
 [data-theme="dark"] input[type=range], [data-theme="dark"] .check input { accent-color: var(--lime); }
 [data-theme="dark"] .switch input { background: var(--surface-2); }
+[data-theme="dark"] .switch input:checked { background: var(--lime); }
 [data-theme="dark"] .switch input:checked::after { background: var(--on-accent); }
 
 /* Повідомлення й діалоги */
@@ -119,7 +122,6 @@
 [data-theme="dark"] .theme-toggle .t-dark { display: none; }
 .theme-toggle span { display: inline-block; transition: transform .5s var(--bounce); }
 .theme-toggle:hover span { transform: rotate(-20deg) scale(1.1); }
-.install-btn[hidden] { display: none !important; }
 
 /* ---------- Графік «Витрати за місяцями» (SpendingChart) ---------- */
 .spend-chart { margin: 0; }
