@@ -280,6 +280,9 @@ input[type=range] { width: 100%; accent-color: var(--ink); height: 1.6rem; }
 /* ---------- Таблиці ---------- */
 .table-wrap { overflow-x: auto; border: var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .card .table-wrap { border: 0; margin: 0 -1.5rem -1.4rem; border-top: var(--line); border-radius: 0 0 calc(var(--radius) - 2px) calc(var(--radius) - 2px); }
+.card .table-wrap:not(:last-child) { margin-bottom: 1.2rem; border-bottom: var(--line); border-radius: 0; } /* таблиця не в кінці картки: не наїжджати на форму нижче */
+.card > .table-wrap:first-child { margin-top: -1.4rem; border-top: 0; border-top-left-radius: calc(var(--radius) - 2px); border-top-right-radius: calc(var(--radius) - 2px); } /* таблиця першою в картці: без порожньої смуги зверху */
+@media (max-width: 600px) { .table-wrap > table.table { min-width: 34rem; } } /* на телефоні таблиця прокручується, а не стискає колонки до слова в рядку */
 table.table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .table th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink); font-weight: 800; background: var(--surface-2); padding: .7rem 1rem; border-bottom: 2px solid var(--ink); white-space: nowrap; }
 .table td { padding: .72rem 1rem; border-bottom: 1px dashed var(--border); vertical-align: middle; transition: background .15s; }
@@ -458,7 +461,8 @@ dialog.confirm .foot { display: flex; justify-content: flex-end; gap: .6rem; pad
   .topbar .who > div { display: none; }
   .grid-2, .grid-3, .grid-4, .form-grid, .rings { grid-template-columns: 1fr; }
   .span-2 { grid-column: auto; }
-  .auth { grid-template-columns: 1fr; }
+  .auth { grid-template-columns: minmax(0, 1fr); }
+  .auth-panel { padding: 1.5rem 1rem; } .auth-card .card { padding: 1.5rem 1.2rem; } /* форма входу/реєстрації вміщується в 360–390 px */
   .auth-hero { display: none; }
   .content { padding: 1.4rem 1rem 2.5rem; }
   .card.promo { grid-template-columns: 1fr; }
