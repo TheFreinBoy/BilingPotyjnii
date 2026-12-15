@@ -8,7 +8,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Billing.Core.Recommendations;
 
-public sealed record Recommendation(Tariff Tariff, CostBreakdown Cost, decimal? Savings, string Reason, bool IsCurrent);
+/// <summary>Рекомендований тариф. <see cref="Reasons"/> — ключі + аргументи для локалізації, <see cref="Reason"/> — український текст для журналів.</summary>
+public sealed record Recommendation(Tariff Tariff, CostBreakdown Cost, decimal? Savings, IReadOnlyList<ReasonPart> Reasons, bool IsCurrent)
+{
+    public string Reason => ReasonPart.Join(Reasons);
+}
 
 /// <summary>Рекомендації та симулятор тарифів (FR 2.3.1, 2.3.2, 2.3.4).</summary>
 public sealed class RecommendationService(IBillingDb db, NotificationService notifications, TimeProvider clock)
@@ -57,19 +61,24 @@ public sealed class RecommendationService(IBillingDb db, NotificationService not
             .Select(t => (Tariff: t, Cost: PriceCalculator.MonthlyCost(t, profile)))
             .Where(x => !x.Cost.DataBlocked)
             .OrderBy(x => x.Cost.Total).ThenByDescending(x => x.Tariff.DataMbIncluded)
-            .Select(x => new Recommendation(x.Tariff, x.Cost,
-                currentCost is null ? null : currentCost - x.Cost.Total, Explain(x.Tariff, x.Cost, profile), x.Tariff.Id == currentTariffId));
+            .Select(x =>
+            {
+                var savings = currentCost - x.Cost.Total;
+                var isCurrent = x.Tariff.Id == currentTariffId;
+                return new Recommendation(x.Tariff, x.Cost, savings, Explain(x.Tariff, x.Cost, profile, isCurrent ? null : savings), isCurrent);
+            });
 
-    public static string Explain(Tariff t, CostBreakdown c, UsageProfile p)
+    public static IReadOnlyList<ReasonPart> Explain(Tariff t, CostBreakdown c, UsageProfile p, decimal? savings = null)
     {
-        var parts = new List<string>();
+        var parts = new List<ReasonPart>();
         var extras = c.ExtraData + c.ExtraVoice + c.ExtraSms;
         parts.Add(extras == 0
-            ? $"усе ваше споживання вміщується в пакет ({t.DataMbIncluded / 1024.0:0.#} ГБ, {t.MinutesIncluded} хв)"
-            : $"доплата поза пакетом {Money.Format(extras)}");
-        if (p.RoamingMb > 0) parts.Add($"роумінг {Money.Format(c.Roaming)}");
-        if (t.DataMbIncluded >= p.DataMb * 2 && p.DataMb > 0) parts.Add("запас інтернету вдвічі більший за ваше споживання");
-        return string.Join("; ", parts);
+            ? new ReasonPart(ReasonPart.Fits, [t.DataMbIncluded / 1024.0, t.MinutesIncluded])
+            : new ReasonPart(ReasonPart.Extra, [extras]));
+        if (p.RoamingMb > 0) parts.Add(new ReasonPart(ReasonPart.Roaming, [c.Roaming]));
+        if (t.DataMbIncluded >= p.DataMb * 2 && p.DataMb > 0) parts.Add(new ReasonPart(ReasonPart.DataReserve, []));
+        if (savings > 0) parts.Add(new ReasonPart(ReasonPart.Cheaper, [savings.Value]));
+        return parts;
     }
 
     /// <summary>
@@ -99,6 +108,7 @@ public sealed class RecommendationService(IBillingDb db, NotificationService not
             await notifications.NotifyAsync(user, NotificationTypes.BetterTariff, new Dictionary<string, object?>
             {
                 ["tariff"] = best.Tariff.Name, ["cost"] = best.Cost.Total, ["current"] = currentCost,
+                ["reason"] = ReasonPart.Join(best.Reasons, key => notifications.Localize(user.Language, key)),
             }, ct);
             sent++;
         }

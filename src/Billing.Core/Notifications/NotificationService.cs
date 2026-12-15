@@ -35,7 +35,7 @@ public sealed class NotificationTemplates
         [NotificationTypes.Refund] = new("Повернення коштів", "Повернення {amount} за операцією №{transaction} виконано. Скасовано бонусів: {bonus}."),
         [NotificationTypes.TicketResolved] = new("Звернення вирішено", "Ваше звернення №{ticket} «{subject}» вирішено: {resolution}"),
         [NotificationTypes.TicketCreated] = new("Звернення зареєстровано", "Звернення №{ticket} «{subject}» зареєстровано. Ми відповімо найближчим часом.", false),
-        [NotificationTypes.BetterTariff] = new("Є вигідніший тариф", "Тариф «{tariff}» обійдеться вам у {cost} на місяць замість {current}.", false),
+        [NotificationTypes.BetterTariff] = new("Є вигідніший тариф", "Тариф «{tariff}» обійдеться вам у {cost} на місяць замість {current}: {reason}.", false),
         [NotificationTypes.Promo] = new("Промокод активовано", "Промокод {code} активовано: +{amount} на рахунок, +{bonus} бонусів.", false),
     };
 
@@ -70,7 +70,8 @@ public static class NotificationTypes
 /// Модуль сповіщень: створює запис у центрі сповіщень кабінету та, якщо шаблон цього вимагає,
 /// передає SMS/Push адаптеру доставки.
 /// </summary>
-public sealed class NotificationService(IBillingDb db, INotificationSender sender, NotificationTemplates templates, TimeProvider clock)
+public sealed class NotificationService(
+    IBillingDb db, INotificationSender sender, NotificationTemplates templates, TimeProvider clock, ITextLocalizer? localizer = null)
 {
     public static string Render(string text, IReadOnlyDictionary<string, object?> args)
     {
@@ -84,12 +85,16 @@ public sealed class NotificationService(IBillingDb db, INotificationSender sende
         return text;
     }
 
+    /// <summary>Шаблон мовою абонента (ключ локалізації) або null — тоді береться український шаблон.</summary>
+    public string? Localize(string? language, string key) =>
+        localizer is null || string.IsNullOrEmpty(language) ? null : localizer.Get(language, key);
+
     /// <summary>Надсилає сповіщення абоненту. Запис центру сповіщень зберігається разом з поточною операцією.</summary>
     public async Task NotifyAsync(User user, string type, IReadOnlyDictionary<string, object?> args, CancellationToken ct = default)
     {
         var template = templates.Get(type);
-        var title = Render(template.Title, args);
-        var body = Render(template.Body, args);
+        var title = Render(Localize(user.Language, $"notif.{type}.title") ?? template.Title, args);
+        var body = Render(Localize(user.Language, $"notif.{type}.body") ?? template.Body, args);
         db.Notifications.Add(new Notification
         {
             UserId = user.Id, Channel = NotificationChannel.InApp, Type = type,

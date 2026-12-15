@@ -161,7 +161,7 @@ public sealed record RefundDto(int TransactionId, string? Reason);
 [ApiController]
 [Route("api/recommendations")]
 [Authorize(Policy = Policies.Subscriber)]
-public sealed class RecommendationsApiController(RecommendationService recommendations) : ControllerBase
+public sealed class RecommendationsApiController(RecommendationService recommendations, Text text) : ControllerBase
 {
     /// <summary>Три рекомендовані тарифи для заданого профілю споживання.</summary>
     [HttpPost("simulate")]
@@ -169,7 +169,8 @@ public sealed class RecommendationsApiController(RecommendationService recommend
         (await recommendations.RecommendAsync(User.UserId(), profile, ct)).Select(r => new
         {
             r.Tariff.Id, r.Tariff.Name, r.Tariff.MonthlyPrice, Total = r.Cost.Total, r.Cost.Subscription,
-            Extra = r.Cost.ExtraData + r.Cost.ExtraVoice + r.Cost.ExtraSms, r.Cost.Roaming, r.Savings, r.Reason, r.IsCurrent,
+            Extra = r.Cost.ExtraData + r.Cost.ExtraVoice + r.Cost.ExtraSms, r.Cost.Roaming, r.Savings,
+            Reason = text.Reason(r.Reasons), ReasonKeys = r.Reasons.Select(p => p.Key), r.IsCurrent,
         });
 }
 
