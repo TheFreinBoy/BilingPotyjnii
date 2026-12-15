@@ -1,0 +1,49 @@
+using Billing.Core.Accounts;
+using Billing.Core.Administration;
+using Billing.Core.Billing;
+using Billing.Core.Bonuses;
+using Billing.Core.Common;
+using Billing.Core.Notifications;
+using Billing.Core.Payments;
+using Billing.Core.Recommendations;
+using Billing.Core.Support;
+using Billing.Core.Tariffs;
+using Billing.Infrastructure.Adapters;
+using Billing.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Billing.Infrastructure;
+
+public static class DependencyInjection
+{
+    /// <summary>Реєструє рівні бізнес-логіки та зберігання даних.</summary>
+    public static IServiceCollection AddBilling(this IServiceCollection services, string connectionString)
+    {
+        services.AddDbContext<BillingDbContext>(o => o.UseSqlite(connectionString));
+        services.AddScoped<IBillingDb>(sp => sp.GetRequiredService<BillingDbContext>());
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<ISecretGenerator, SecretGenerator>();
+        services.AddSingleton<INotificationSender, OutboxNotificationSender>();
+        services.AddSingleton<IPaymentGateway, SimulatedPaymentGateway>();
+        services.AddSingleton<NotificationTemplates>();
+
+        services.AddScoped<IAuditLog, AuditLog>();
+        services.AddScoped<MonitoringService>();
+        services.AddScoped<NotificationService>();
+        services.AddScoped<NotificationCenter>();
+        services.AddScoped<SettingsService>();
+        services.AddScoped<AuthService>();
+        services.AddScoped<ProfileService>();
+        services.AddScoped<ChargingRulesService>();
+        services.AddScoped<BonusService>();
+        services.AddScoped<LedgerService>();
+        services.AddScoped<TariffService>();
+        services.AddScoped<PaymentService>();
+        services.AddScoped<BillingService>();
+        services.AddScoped<RecommendationService>();
+        services.AddScoped<SupportService>();
+        services.AddScoped<AdminService>();
+        return services;
+    }
+}

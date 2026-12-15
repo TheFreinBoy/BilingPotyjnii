@@ -1,4 +1,5 @@
 using Billing.Core.Billing;
+using Billing.Core.Payments;
 
 namespace Billing.Core.Bonuses;
 
@@ -19,6 +20,7 @@ public class BonusEntry
     public DateTime ExpiresAt { get; set; }
     /// <summary>Фінансова транзакція, за яку нараховано бонус (для каскадного скасування).</summary>
     public int? SourceTransactionId { get; set; }
+    public FinancialTransaction? SourceTransaction { get; set; }
     public string Note { get; set; } = "";
 
     public bool IsAvailable(DateTime now) => Status == BonusStatus.Active && Remaining > 0 && ExpiresAt > now;
@@ -35,6 +37,8 @@ public class BonusMovement
     public decimal Delta { get; set; }
     public BonusMovementReason Reason { get; set; }
     public int? RelatedTransactionId { get; set; }
+    public FinancialTransaction? RelatedTransaction { get; set; }
+    public BonusEntry? BonusEntry { get; set; }
     public string Description { get; set; } = "";
     public DateTime CreatedAt { get; set; }
 }

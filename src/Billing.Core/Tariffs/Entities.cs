@@ -52,7 +52,6 @@ public class Subscription
     public DateTime CreatedAt { get; set; }
     public DateTime? StartAt { get; set; }
     public DateTime? EndAt { get; set; }
-    public int? InvoiceId { get; set; }
 }
 
 /// <summary>Налаштування системи у форматі ключ-значення (категорії, ліміти, повноваження).</summary>

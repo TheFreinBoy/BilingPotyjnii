@@ -1,3 +1,5 @@
+using Billing.Core.Tariffs;
+
 namespace Billing.Core.Payments;
 
 public enum InvoicePurpose { TopUp = 0, TariffActivation = 1, TariffRenewal = 2 }
@@ -17,6 +19,7 @@ public class Invoice
     public InvoiceStatus Status { get; set; }
     public string IdemKey { get; set; } = "";
     public int? SubscriptionId { get; set; }
+    public Subscription? Subscription { get; set; }
     public PaymentChannel? Channel { get; set; }
     /// <summary>Код для оплати в терміналі (FR 2.4.6).</summary>
     public string? TerminalCode { get; set; }
@@ -98,5 +101,6 @@ public class PromoRedemption
     public int PromoCodeId { get; set; }
     public int UserId { get; set; }
     public int? TransactionId { get; set; }
+    public FinancialTransaction? Transaction { get; set; }
     public DateTime CreatedAt { get; set; }
 }

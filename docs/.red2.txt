@@ -1,0 +1,7 @@
+  Не пройден Billing.Tests.Unit.LimitPolicyTests.GetStatus_RejectsNonPositiveLimit(limit: "-1") [3 ms]
+   Assert.Throws() Failure: No exception was thrown
+  Не пройден Billing.Tests.Unit.LimitPolicyTests.GetStatus_RejectsNonPositiveLimit(limit: "0") [< 1 ms]
+   Assert.Throws() Failure: No exception was thrown
+  Не пройден Billing.Tests.Unit.LimitPolicyTests.GetStatus_RejectsNegativeUsage [< 1 ms]
+   Assert.Throws() Failure: No exception was thrown
+Не пройден!: не пройдено     3, пройдено     5, пропущено     0, всего     8, длительность 40 ms. - Billing.Tests.dll (net10.0)
