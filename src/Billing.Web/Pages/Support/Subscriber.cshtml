@@ -1,0 +1,183 @@
+@page
+@model SubscriberModel
+@{
+    var c = Model.Card;
+    ViewData["Title"] = c.Name;
+    string TabCls(string t) => Model.Tab == t ? "active" : "";
+}
+@section Head { <link rel="stylesheet" href="~/css/staff.css" asp-append-version="true" /> }
+<div class="page-head">
+    <div>
+        <p class="subtitle"><a href="/Support">← @T["nav.support.search"]</a></p>
+        <h1>@c.Name</h1>
+        <p class="subtitle mono">@Fmt.Phone(c.Phone)</p>
+    </div>
+    <div class="actions no-print">
+        <a class="btn btn-secondary" href="?id=@c.Id&handler=Csv">CSV</a>
+        <button type="button" class="btn btn-secondary" data-print>PDF / @T["support.print"]</button>
+    </div>
+</div>
+
+<div class="row mb" aria-label="@T["support.criticalStatuses"]">
+    @if (c.IsBlocked) { <span class="badge badge-danger">@T["support.blocked"]</span> }
+    @if (c.Balance < 0) { <span class="badge badge-danger">@T["support.negativeBalance"]</span> }
+    @if (c.Limit.Status == LimitStatus.Exceeded) { <span class="badge badge-danger">@T.Enum(LimitStatus.Exceeded)</span> }
+    else if (c.Limit.Status == LimitStatus.Warning) { <span class="badge badge-warning">@T.Enum(LimitStatus.Warning)</span> }
+    @if (Model.PendingInvoices > 0) { <span class="badge badge-warning">@T["support.pendingInvoices", Model.PendingInvoices]</span> }
+    @if (c.TariffName is null) { <span class="badge badge-warning">@T["support.noTariff"]</span> }
+    @if (c.Tickets.Any(t => !t.IsClosed)) { <span class="badge badge-info">@T["support.openTickets", c.Tickets.Count(t => !t.IsClosed)]</span> }
+    @if (!c.IsBlocked && c.Balance >= 0 && c.Limit.Status == LimitStatus.Normal && Model.PendingInvoices == 0) { <span class="badge badge-success">@T["support.allGood"]</span> }
+</div>
+
+<div class="grid-4 mb">
+    <div class="card"><div class="stat-label">@T["support.col.balance"]</div><div class="stat-value sm @(c.Balance < 0 ? "neg" : "")">@Fmt.Money(c.Balance)</div></div>
+    <div class="card"><div class="stat-label">@T["support.bonus"]</div><div class="stat-value sm">@Fmt.Points(c.BonusBalance)</div></div>
+    <div class="card"><div class="stat-label">@T["support.col.tariff"]</div><div class="stat-value sm">@(c.TariffName ?? "—")</div><div class="stat-hint">@T["support.until"] @Fmt.Date(c.TariffEndAt)</div></div>
+    <div class="card"><div class="stat-label">@T["support.remaining"]</div><div class="stat-value sm">@Fmt.Data(c.Remaining.DataMb)</div><div class="stat-hint">@c.Remaining.Minutes @T["support.min"] · @c.Remaining.Sms SMS</div></div>
+</div>
+
+<nav class="tabs no-print">
+    <a class="@TabCls("overview")" href="?id=@c.Id&tab=overview">@T["support.tab.overview"]</a>
+    <a class="@TabCls("payments")" href="?id=@c.Id&tab=payments">@T["support.tab.payments"]</a>
+    <a class="@TabCls("events")" href="?id=@c.Id&tab=events">@T["support.tab.events"]</a>
+    <a class="@TabCls("tickets")" href="?id=@c.Id&tab=tickets">@T["support.tab.tickets"]</a>
+</nav>
+
+@if (Model.Tab == "payments")
+{
+    <div class="card">
+        <div class="card-head"><h2>@T["support.tab.payments"]</h2></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>#</th><th>@T["col.time"]</th><th>@T["col.type"]</th><th>@T["col.channel"]</th><th class="num">@T["col.amount"]</th><th class="num">@T["support.fromBonus"]</th><th>@T["col.status"]</th><th>@T["col.description"]</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var p in c.Payments)
+                {
+                    <tr>
+                        <td class="mono">@p.Id</td>
+                        <td class="nowrap">@Fmt.DateTime(p.CreatedAt)</td>
+                        <td>@T.Enum(p.Type)</td>
+                        <td>@(p.Channel is null ? "—" : T.Enum(p.Channel.Value))</td>
+                        <td class="num">@Fmt.Money(p.Amount)</td>
+                        <td class="num">@(p.BonusAmount > 0 ? Fmt.Points(p.BonusAmount) : "—")</td>
+                        <td><span class="badge @(p.Status == TransactionStatus.Refunded ? "badge-warning" : "badge-success")">@T.Enum(p.Status)</span></td>
+                        <td class="small">@p.Description</td>
+                        <td class="right">
+                            @if (p.Status == TransactionStatus.Completed && p.Type is TransactionType.TopUp or TransactionType.ExternalPayment && p.Channel != PaymentChannel.Promo)
+                            {
+                                <a class="btn btn-secondary btn-sm no-print" href="/Support/Refund?transactionId=@p.Id">@T["support.refund"]</a>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (c.Payments.Count == 0) { <tr><td colspan="9" class="empty">@T["support.none"]</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card mt">
+        <div class="card-head"><h2>@T["support.invoices"]</h2></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>@T["col.number"]</th><th>@T["col.type"]</th><th class="num">@T["col.amount"]</th><th>@T["col.status"]</th><th>@T["col.created"]</th><th>@T["col.paidAt"]</th></tr></thead>
+                <tbody>
+                @foreach (var i in c.Invoices)
+                {
+                    <tr><td class="mono">@i.Number</td><td>@T.Enum(i.Purpose)</td><td class="num">@Fmt.Money(i.Amount)</td>
+                        <td><span class="badge @(i.Status == InvoiceStatus.Paid ? "badge-success" : i.Status == InvoiceStatus.Pending ? "badge-warning" : "badge-muted")">@T.Enum(i.Status)</span></td>
+                        <td>@Fmt.DateTime(i.CreatedAt)</td><td>@Fmt.DateTime(i.PaidAt)</td></tr>
+                }
+                @if (c.Invoices.Count == 0) { <tr><td colspan="6" class="empty">@T["support.none"]</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else if (Model.Tab == "events")
+{
+    <div class="card">
+        <div class="card-head"><h2>@T["support.tab.events"]</h2></div>
+        @if (c.Events.Count == 0) { <div class="empty">@T["support.none"]</div> }
+        <ul class="timeline">
+            @foreach (var e in c.Events)
+            {
+                <li>
+                    <div class="row"><span class="badge badge-primary">@T[$"support.event.{e.Kind}"]</span>
+                        @if (e.Status is not null) { <span class="badge @(e.Status is "Failed" or "Cancelled" ? "badge-danger" : e.Status is "Succeeded" or "Active" ? "badge-success" : "badge-muted")">@e.Status</span> }
+                        <span class="small muted">@Fmt.DateTime(e.At)</span></div>
+                    <div>@e.Text</div>
+                </li>
+            }
+        </ul>
+    </div>
+}
+else if (Model.Tab == "tickets")
+{
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-head"><h2>@T["support.tab.tickets"]</h2></div>
+            @if (c.Tickets.Count == 0) { <div class="empty">@T["support.none"]</div> }
+            <ul class="list">
+                @foreach (var t in c.Tickets)
+                {
+                    <li><div><a href="/Support/Ticket?id=@t.Id"><strong>#@t.Id @t.Subject</strong></a><br />
+                        <span class="small muted">@T.Enum(t.Type) · @Fmt.DateTime(t.CreatedAt)</span></div>
+                        <span class="spacer"></span><span class="badge @Billing.Web.Pages.Support.TicketView.StatusClass(t.Status)">@T.Enum(t.Status)</span></li>
+                }
+            </ul>
+        </div>
+        <div class="card no-print">
+            <h2>@T["support.ticket.newOnBehalf"]</h2>
+            <form method="post" asp-page-handler="Ticket" asp-route-id="@c.Id" class="stack">
+                <div class="field"><label for="nt">@T["col.type"]</label>
+                    <select id="nt" name="NewType">
+                        @foreach (var tt in Enum.GetValues<TicketType>()) { <option value="@tt" selected="@(tt == Model.NewType)">@T.Enum(tt)</option> }
+                    </select></div>
+                <div class="field"><label for="ns">@T["support.ticket.subject"]</label><input id="ns" name="NewSubject" value="@Model.NewSubject" required maxlength="150" /></div>
+                <div class="field"><label for="nd">@T["col.description"]</label><textarea id="nd" name="NewDescription" required maxlength="4000">@Model.NewDescription</textarea></div>
+                <button class="btn btn-primary" type="submit">@T["support.ticket.create"]</button>
+            </form>
+        </div>
+    </div>
+}
+else
+{
+    <div class="grid-2">
+        <div class="card">
+            <h2>@T["support.profile"]</h2>
+            <dl class="kv">
+                <dt>@T["field.phone"]</dt><dd class="mono">@Fmt.Phone(c.Phone)</dd>
+                <dt>@T["field.name"]</dt><dd>@c.Name</dd>
+                <dt>@T["field.email"]</dt><dd>@(c.Email ?? "—")</dd>
+                <dt>@T["support.category"]</dt><dd>@T.Enum(c.Category)</dd>
+                <dt>@T["field.language"]</dt><dd>@c.Language.ToUpperInvariant()</dd>
+                <dt>@T["support.registered"]</dt><dd>@Fmt.DateTime(c.CreatedAt)</dd>
+                <dt>@T["support.lastLogin"]</dt><dd>@Fmt.DateTime(c.LastLoginAt)</dd>
+                <dt>@T["support.autoRenew"]</dt><dd>@(c.AutoRenew is null ? "—" : c.AutoRenew.Value ? T["support.yes"] : T["support.no"])</dd>
+            </dl>
+            <p class="small muted mt mb-0">@T["support.whitelistNote"]</p>
+        </div>
+        <div class="card">
+            <h2>@T["support.limit"]</h2>
+            @if (c.Limit.Enabled)
+            {
+                <div class="row"><strong>@Fmt.Data(c.Limit.UsedMb)</strong><span class="muted">/ @Fmt.Data(c.Limit.LimitMb)</span><span class="spacer"></span><span class="badge @(c.Limit.Status == LimitStatus.Normal ? "badge-success" : c.Limit.Status == LimitStatus.Warning ? "badge-warning" : "badge-danger")">@T.Enum(c.Limit.Status)</span></div>
+                <div class="meter @(c.Limit.Status == LimitStatus.Warning ? "warn" : c.Limit.Status == LimitStatus.Exceeded ? "danger" : "")"><span style="width:@Math.Min(100, c.Limit.Percent)%"></span></div>
+            }
+            else { <p class="muted">@T["support.noLimit"]</p> }
+            <h2 class="mt">@T["support.recentUsage"]</h2>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>@T["col.time"]</th><th>@T["col.type"]</th><th class="num">@T["support.volume"]</th><th class="num">@T["support.money"]</th></tr></thead>
+                    <tbody>
+                    @foreach (var u in c.Usage.Take(8))
+                    {
+                        <tr><td class="nowrap">@Fmt.DateTime(u.OccurredAt)</td><td>@T.Enum(u.Kind)</td><td class="num">@u.Amount @BillingService.Unit(u.Kind)</td><td class="num">@(u.MoneyCharged > 0 ? Fmt.Money(u.MoneyCharged) : "—")</td></tr>
+                    }
+                    @if (c.Usage.Count == 0) { <tr><td colspan="4" class="empty">@T["support.none"]</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}

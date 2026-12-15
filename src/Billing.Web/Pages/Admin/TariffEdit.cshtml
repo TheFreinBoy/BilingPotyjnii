@@ -1,0 +1,34 @@
+@page
+@model TariffEditModel
+@{
+    ViewData["Title"] = Model.Id is null ? T["admin.tariffs.new"] : T["admin.tariffs.edit"];
+}
+<div class="page-head">
+    <div>
+        <p class="subtitle"><a href="/Admin/Tariffs">← @T["nav.admin.tariffs"]</a></p>
+        <h1>@ViewData["Title"] @if (Model.Id is not null) { <span class="badge">v@(Model.Version)</span> }</h1>
+        @if (Model.Id is not null) { <p class="subtitle">@T["admin.tariffs.versionHint"]</p> }
+    </div>
+</div>
+<form method="post" class="card" data-confirm="@T["admin.tariffs.saveConfirm"]">
+    <input type="hidden" name="Id" value="@Model.Id" />
+    <div class="form-grid">
+        <div class="field"><label for="n">@T["admin.tariffs.name"]</label><input id="n" name="Name" value="@Model.Name" required maxlength="80" /></div>
+        <div class="field"><label for="p">@T["admin.tariffs.price"]</label><input id="p" name="MonthlyPrice" type="number" step="0.01" min="0" value="@Model.MonthlyPrice" required /></div>
+        <div class="field full"><label for="d">@T["col.description"]</label><textarea id="d" name="Description" maxlength="500">@Model.Description</textarea></div>
+        <div class="field"><label for="gb">@T["admin.tariffs.dataGb"]</label><input id="gb" name="DataGb" type="number" step="0.5" min="0" value="@Model.DataGb" /></div>
+        <div class="field"><label for="min">@T["admin.tariffs.minutes"]</label><input id="min" name="MinutesIncluded" type="number" min="0" value="@Model.MinutesIncluded" /></div>
+        <div class="field"><label for="sms">SMS</label><input id="sms" name="SmsIncluded" type="number" min="0" value="@Model.SmsIncluded" /></div>
+        <div class="field"><label for="f">@T["admin.tariffs.focus"]</label>
+            <select id="f" name="Focus">@foreach (var f in Enum.GetValues<TariffFocus>()) { <option value="@f" selected="@(Model.Focus == f)">@T.Enum(f)</option> }</select></div>
+        <div class="field"><label for="emb">@T["admin.tariffs.extraMb"]</label><input id="emb" name="ExtraMbPrice" type="number" step="0.0001" min="0" value="@Model.ExtraMbPrice" /><span class="hint">@T["admin.tariffs.extraMbHint"]</span></div>
+        <div class="field"><label for="emin">@T["admin.tariffs.extraMin"]</label><input id="emin" name="ExtraMinutePrice" type="number" step="0.01" min="0" value="@Model.ExtraMinutePrice" /></div>
+        <div class="field"><label for="esms">@T["admin.tariffs.extraSms"]</label><input id="esms" name="ExtraSmsPrice" type="number" step="0.01" min="0" value="@Model.ExtraSmsPrice" /></div>
+        <div class="field"><label for="rm">@T["admin.tariffs.roaming"]</label><input id="rm" name="RoamingMbPrice" type="number" step="0.01" min="0" value="@Model.RoamingMbPrice" /></div>
+        <div class="field"><label for="c">@T["admin.tariffs.category"]</label>
+            <select id="c" name="TargetCategory"><option value="">@T["admin.tariffs.allCategories"]</option>
+                @foreach (var c in Enum.GetValues<SubscriberCategory>()) { <option value="@c" selected="@(Model.TargetCategory == c)">@T.Enum(c)</option> }</select></div>
+        <div class="field"><label for="ef">@T["admin.tariffs.effective"]</label><input id="ef" name="EffectiveFrom" type="date" value="@Model.EffectiveFrom?.ToString("yyyy-MM-dd")" /></div>
+    </div>
+    <div class="row mt"><button class="btn btn-primary" type="submit">@T["action.save"]</button><a class="btn btn-ghost" href="/Admin/Tariffs">@T["action.cancel"]</a></div>
+</form>

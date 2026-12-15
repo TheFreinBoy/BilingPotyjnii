@@ -1,0 +1,45 @@
+@page
+@model TransactionsModel
+@{
+    ViewData["Title"] = T["nav.admin.transactions"];
+}
+<div class="page-head"><div><h1>@T["nav.admin.transactions"]</h1><p class="subtitle">@T["admin.tx.subtitle"]</p></div></div>
+<form method="get" class="toolbar">
+    <div class="field"><label for="ph">@T["field.phone"]</label><input id="ph" name="Phone" value="@Model.Phone" placeholder="067…" /></div>
+    <div class="field"><label for="ty">@T["col.type"]</label>
+        <select id="ty" name="Type"><option value="">@T["support.all"]</option>
+            @foreach (var t in Enum.GetValues<TransactionType>()) { <option value="@t" selected="@(Model.Type == t)">@T.Enum(t)</option> }</select></div>
+    <button class="btn btn-secondary" type="submit">@T["action.search"]</button>
+</form>
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>#</th><th>@T["col.time"]</th><th>@T["field.phone"]</th><th>@T["col.type"]</th><th>@T["col.channel"]</th><th class="num">@T["col.amount"]</th><th class="num">@T["support.fromBonus"]</th><th>@T["col.status"]</th><th>@T["col.description"]</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var t in Model.Items)
+            {
+                <tr>
+                    <td class="mono">@t.Id</td><td class="nowrap">@Fmt.DateTime(t.CreatedAt)</td>
+                    <td class="mono nowrap"><a href="/Support/Subscriber?id=@t.UserId&tab=payments">@Model.Phones.GetValueOrDefault(t.UserId)</a></td>
+                    <td>@T.Enum(t.Type)</td><td>@(t.Channel is null ? "—" : T.Enum(t.Channel.Value))</td>
+                    <td class="num">@Fmt.Money(t.Amount)</td><td class="num">@(t.BonusAmount > 0 ? Fmt.Points(t.BonusAmount) : "—")</td>
+                    <td><span class="badge @(t.Status == TransactionStatus.Refunded ? "badge-warning" : "badge-success")">@T.Enum(t.Status)</span></td>
+                    <td class="small">@t.Description</td>
+                    <td class="right">@if (t.Status == TransactionStatus.Completed && t.Type is TransactionType.TopUp or TransactionType.ExternalPayment && t.Channel != PaymentChannel.Promo) { <a class="btn btn-secondary btn-sm" href="/Support/Refund?transactionId=@t.Id">@T["support.refund"]</a> }</td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0) { <tr><td colspan="10" class="empty">@T["support.none"]</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="card mt" style="max-width:720px">
+    <h2>@T["admin.tx.adjust"]</h2>
+    <p class="muted small">@T["admin.tx.adjustHint"]</p>
+    <form method="post" asp-page-handler="Adjust" class="form-grid" data-confirm="@T["admin.tx.adjustConfirm"]" data-confirm-danger>
+        <div class="field"><label for="ap">@T["field.phone"]</label><input id="ap" name="AdjustPhone" required value="@Model.Phone" /></div>
+        <div class="field"><label for="aa">@T["admin.tx.delta"]</label><input id="aa" name="AdjustAmount" type="number" step="0.01" required /></div>
+        <div class="field full"><label for="ar">@T["admin.tx.reason"]</label><input id="ar" name="AdjustReason" required maxlength="200" /></div>
+        <div class="full"><button class="btn btn-danger" type="submit">@T["admin.tx.apply"]</button></div>
+    </form>
+</div>

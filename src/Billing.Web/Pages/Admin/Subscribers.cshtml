@@ -1,0 +1,39 @@
+@page
+@model SubscribersModel
+@{
+    ViewData["Title"] = T["nav.admin.subscribers"];
+}
+<div class="page-head"><div><h1>@T["nav.admin.subscribers"]</h1><p class="subtitle">@T["admin.subs.subtitle", Model.Users.Count]</p></div></div>
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>@T["field.phone"]</th><th>@T["field.name"]</th><th>@T["support.category"]</th><th>@T["support.col.tariff"]</th><th class="num">@T["support.col.balance"]</th><th>@T["admin.subs.limit"]</th><th>@T["col.status"]</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var u in Model.Users)
+            {
+                <tr>
+                    <td class="mono nowrap"><a href="/Support/Subscriber?id=@u.Id">@Fmt.Phone(u.Phone)</a></td>
+                    <td>@u.Name</td>
+                    <td>@T.Enum(u.Category)</td>
+                    <td>@(Model.Tariffs.GetValueOrDefault(u.Id) ?? "—")</td>
+                    <td class="num @(u.Balance < 0 ? "neg" : "")">@Fmt.Money(u.Balance)</td>
+                    <td>
+                        <form method="post" asp-page-handler="Limit" asp-route-id="@u.Id" class="row" style="flex-wrap:nowrap">
+                            <input type="number" name="limitMb" min="0" step="512" value="@Model.Limits.GetValueOrDefault(u.Id)" style="width:110px" aria-label="@T["admin.subs.limitMb"]" />
+                            <button class="btn btn-secondary btn-sm" type="submit">@T["action.save"]</button>
+                        </form>
+                    </td>
+                    <td><span class="badge @(u.IsBlocked ? "badge-danger" : "badge-success")">@(u.IsBlocked ? T["support.blocked"] : T["admin.subs.active"])</span></td>
+                    <td class="right">
+                        <form method="post" asp-page-handler="Block" asp-route-id="@u.Id" class="inline">
+                            <input type="hidden" name="blocked" value="@((!u.IsBlocked).ToString().ToLowerInvariant())" />
+                            <button class="btn btn-sm @(u.IsBlocked ? "btn-secondary" : "btn-ghost")" type="submit" data-confirm="@(u.IsBlocked ? T["admin.subs.unblockConfirm", u.Phone] : T["admin.subs.blockConfirm", u.Phone])" @(u.IsBlocked ? "" : "data-confirm-danger")>@(u.IsBlocked ? T["admin.subs.unblock"] : T["admin.subs.block"])</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <p class="small muted mt mb-0">@T["admin.subs.limitHint"]</p>
+</div>

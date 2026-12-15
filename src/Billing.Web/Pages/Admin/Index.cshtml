@@ -1,0 +1,69 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = T["nav.dashboard"];
+    var d = Model.Data;
+    var max = d.RevenueByDay.Count == 0 ? 0 : d.RevenueByDay.Max(x => x.Value);
+    var maxTariff = d.ByTariff.Count == 0 ? 1 : d.ByTariff.Max(x => x.Count);
+    var maxChannel = d.ByChannel.Count == 0 ? 1 : d.ByChannel.Max(x => x.Value);
+}
+@section Head { <link rel="stylesheet" href="~/css/staff.css" asp-append-version="true" /> }
+<div class="page-head">
+    <div>
+        <h1>@T["nav.dashboard"]</h1>
+        <p class="subtitle">@T["admin.dash.subtitle", Fmt.Date(d.From), Fmt.Date(d.To.AddDays(-1))]</p>
+    </div>
+    <div class="chips" role="group" aria-label="@T["admin.dash.period"]">
+        @foreach (var p in new[] { 7, 30, 90 })
+        {
+            <a class="chip @(Model.Days == p ? "active" : "")" href="?days=@p">@T["admin.dash.days", p]</a>
+        }
+    </div>
+</div>
+<div class="grid-4">
+    <div class="card"><div class="stat-label">@T["admin.dash.active"]</div><div class="stat-value">@d.ActiveSubscribers</div><div class="stat-hint">@T["admin.dash.ofTotal", d.TotalSubscribers, d.NewSubscribers]</div></div>
+    <div class="card"><div class="stat-label">@T["admin.dash.revenue"]</div><div class="stat-value sm">@Fmt.Money(d.Revenue)</div><div class="stat-hint">@T["admin.dash.refunds"]: @Fmt.Money(d.Refunds)</div></div>
+    <div class="card"><div class="stat-label">ARPU</div><div class="stat-value sm">@Fmt.Money(d.Arpu)</div><div class="stat-hint">@T["admin.dash.arpuHint"]</div></div>
+    <div class="card"><div class="stat-label">@T["admin.dash.invoicesToday"]</div><div class="stat-value">@d.InvoicesToday</div></div>
+    <div class="card"><div class="stat-label">@T["admin.dash.paymentsOk"]</div><div class="stat-value pos">@d.PaymentsSucceeded</div></div>
+    <div class="card"><div class="stat-label">@T["admin.dash.paymentsFail"]</div><div class="stat-value @(d.PaymentsFailed > 0 ? "neg" : "")">@d.PaymentsFailed</div>
+        <div class="stat-hint">@T["admin.dash.successRate", d.PaymentsSucceeded + d.PaymentsFailed == 0 ? 100 : d.PaymentsSucceeded * 100 / (d.PaymentsSucceeded + d.PaymentsFailed)]</div></div>
+    <div class="card"><div class="stat-label">@T["admin.dash.tickets"]</div><div class="stat-value">@d.OpenTickets</div><div class="stat-hint"><a href="/Support/Tickets?Level=2">@T["admin.dash.escalated", d.EscalatedTickets]</a></div></div>
+    <div class="card"><div class="stat-label">@T["admin.dash.alerts"]</div><div class="stat-value @(d.UnacknowledgedAlerts > 0 ? "neg" : "")">@d.UnacknowledgedAlerts</div><div class="stat-hint"><a href="/Admin/Monitoring">@T["nav.admin.monitoring"]</a></div></div>
+</div>
+<div class="card mt">
+    <div class="card-head"><h2>@T["admin.dash.revenueByDay"]</h2><span class="muted small">@T["admin.dash.max", Fmt.Money(max)]</span></div>
+    @if (max <= 0)
+    {
+        <div class="empty">@T["admin.dash.noData"]</div>
+    }
+    else
+    {
+        <div class="bars" role="img" aria-label="@T["admin.dash.revenueByDay"]">
+            @foreach (var day in d.RevenueByDay)
+            {
+                var h = day.Value <= 0 ? 0 : (int)Math.Max(2, Math.Round(day.Value / max * 100));
+                <div class="bar" style="height:@h%" title="@day.Day.ToString("dd.MM") — @Fmt.Money(day.Value)"></div>
+            }
+        </div>
+        <div class="bars-axis"><span>@d.RevenueByDay.First().Day.ToString("dd.MM")</span><span>@d.RevenueByDay.Last().Day.ToString("dd.MM")</span></div>
+    }
+</div>
+<div class="grid-2 mt">
+    <div class="card">
+        <h2>@T["admin.dash.byTariff"]</h2>
+        @foreach (var x in d.ByTariff)
+        {
+            <div class="hbar"><span>@x.Name</span><span class="track"><span style="width:@(x.Count * 100 / maxTariff)%"></span></span><span class="small">@x.Count</span></div>
+        }
+        @if (d.ByTariff.Count == 0) { <div class="empty">@T["admin.dash.noData"]</div> }
+    </div>
+    <div class="card">
+        <h2>@T["admin.dash.byChannel"]</h2>
+        @foreach (var x in d.ByChannel)
+        {
+            <div class="hbar"><span>@x.Name</span><span class="track"><span style="width:@((int)(x.Value * 100 / maxChannel))%"></span></span><span class="small nowrap">@Fmt.Money(x.Value)</span></div>
+        }
+        @if (d.ByChannel.Count == 0) { <div class="empty">@T["admin.dash.noData"]</div> }
+    </div>
+</div>

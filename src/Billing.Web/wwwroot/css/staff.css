@@ -1,0 +1,10 @@
+/* Додаткові стилі для сторінок підтримки та адміністрування. */
+.pager { justify-content: center; gap: .75rem; }
+.timeline li > div + div { margin-top: .25rem; }
+.kv dd a { word-break: break-all; }
+.table td.small { max-width: 28rem; }
+.hbar > span:first-child { min-width: 8rem; }
+@media print {
+  .tabs { display: none; }
+  .card { break-inside: avoid; box-shadow: none; }
+}

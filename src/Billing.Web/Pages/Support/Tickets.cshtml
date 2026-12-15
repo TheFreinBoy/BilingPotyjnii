@@ -1,0 +1,48 @@
+@page
+@model TicketsModel
+@{
+    ViewData["Title"] = T["nav.support.tickets"];
+}
+<div class="page-head">
+    <div>
+        <h1>@T["nav.support.tickets"]</h1>
+        <p class="subtitle">@T["support.tickets.subtitle"]</p>
+    </div>
+</div>
+<form method="get" class="toolbar">
+    <input type="hidden" name="filtered" value="1" />
+    <div class="field"><label for="st">@T["col.status"]</label>
+        <select id="st" name="Status"><option value="">@T["support.all"]</option>
+            @foreach (var s in Enum.GetValues<TicketStatus>()) { <option value="@s" selected="@(Model.Status == s)">@T.Enum(s)</option> }
+        </select></div>
+    <div class="field"><label for="lv">@T["support.level"]</label>
+        <select id="lv" name="Level"><option value="">@T["support.all"]</option>
+            <option value="1" selected="@(Model.Level == 1)">@T["support.level1"]</option>
+            <option value="2" selected="@(Model.Level == 2)">@T["support.level2"]</option>
+        </select></div>
+    <label class="check"><input type="checkbox" name="Open" value="true" checked="@Model.Open" /> @T["support.openOnly"]</label>
+    <button class="btn btn-secondary" type="submit">@T["action.filter"]</button>
+</form>
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>#</th><th>@T["support.ticket.subject"]</th><th>@T["support.subscriber"]</th><th>@T["col.type"]</th><th>@T["support.level"]</th><th>@T["col.status"]</th><th>@T["support.assignee"]</th><th>@T["support.updated"]</th></tr></thead>
+            <tbody>
+            @foreach (var t in Model.Tickets)
+            {
+                <tr>
+                    <td class="mono">@t.Id</td>
+                    <td><a href="/Support/Ticket?id=@t.Id"><strong>@t.Subject</strong></a></td>
+                    <td><a href="/Support/Subscriber?id=@t.SubscriberId">@Model.Names.GetValueOrDefault(t.SubscriberId)</a></td>
+                    <td>@T.Enum(t.Type)</td>
+                    <td>@(t.Level == 2 ? T["support.level2"] : T["support.level1"])</td>
+                    <td><span class="badge @TicketView.StatusClass(t.Status)">@T.Enum(t.Status)</span></td>
+                    <td>@(t.AssigneeId is null ? "—" : Model.Names.GetValueOrDefault(t.AssigneeId.Value))</td>
+                    <td class="nowrap">@Fmt.DateTime(t.UpdatedAt)</td>
+                </tr>
+            }
+            @if (Model.Tickets.Count == 0) { <tr><td colspan="8" class="empty">@T["support.none"]</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,81 @@
+@page
+@model RulesModel
+@{
+    ViewData["Title"] = T["nav.admin.rules"];
+}
+<div class="page-head">
+    <div>
+        <h1>@T["nav.admin.rules"]</h1>
+        <p class="subtitle">@T["admin.rules.subtitle"]</p>
+    </div>
+</div>
+<div class="grid-2">
+    <div class="card">
+        <h2>@T["admin.rules.priority"]</h2>
+        <p class="muted small">@T["admin.rules.priorityHint"]</p>
+        <form method="post" asp-page-handler="Rules" data-confirm="@T["admin.rules.confirm"]">
+            <div class="table-wrap mb">
+                <table class="table">
+                    <thead><tr><th>@T["admin.rules.source"]</th><th>@T["admin.rules.order"]</th><th>@T["admin.rules.enabled"]</th></tr></thead>
+                    <tbody>
+                    @for (var i = 0; i < Model.Rows.Count; i++)
+                    {
+                        var r = Model.Rows[i];
+                        <tr>
+                            <td><input type="hidden" name="Rows[@i].Source" value="@r.Source" /><strong>@T.Enum(r.Source)</strong></td>
+                            <td style="width:110px"><input type="number" name="Rows[@i].Priority" value="@r.Priority" min="1" max="3" aria-label="@T["admin.rules.order"]" /></td>
+                            <td><label class="switch"><input type="checkbox" name="Rows[@i].Enabled" value="true" checked="@r.Enabled" /><span class="sr-only">@T["admin.rules.enabled"]</span></label></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <p class="small">@T["admin.rules.current"]: <strong>@string.Join(" → ", Model.Rules.Where(r => r.Enabled).OrderBy(r => r.Priority).Select(r => T.Enum(r.Source)))</strong></p>
+            <button class="btn btn-primary" type="submit">@T["action.save"]</button>
+        </form>
+    </div>
+    <div class="card">
+        <h2>@T["admin.rules.test"]</h2>
+        <p class="muted small">@T["admin.rules.testHint"]</p>
+        <form method="get" class="form-grid">
+            <div class="field"><label for="tp">@T["field.phone"]</label><input id="tp" name="TestPhone" value="@(Model.TestPhone ?? "+380671112233")" required /></div>
+            <div class="field"><label for="ta">@T["col.amount"]</label><input id="ta" name="TestAmount" type="number" step="0.01" min="0.01" value="@(Model.TestAmount ?? "150")" required /></div>
+            <div class="full"><button class="btn btn-secondary" type="submit">@T["admin.rules.runTest"]</button></div>
+        </form>
+        @if (Model.Test is { } t)
+        {
+            <hr class="divider" />
+            <dl class="kv">
+                <dt>@T["admin.rules.order"]</dt><dd>@string.Join(" → ", t.Order.Select(o => T.Enum(o)))</dd>
+                <dt>@T["support.bonus"]</dt><dd>@Fmt.Points(t.Bonus)</dd>
+                <dt>@T["support.col.balance"]</dt><dd>@Fmt.Money(t.Balance)</dd>
+                <dt>@T["col.amount"]</dt><dd>@Fmt.Money(t.Amount)</dd>
+            </dl>
+            @if (t.Split.Success)
+            {
+                <div class="alert alert-success mt">@T["admin.rules.testOk", Fmt.Points(t.Split.FromBonus), Fmt.Money(t.Split.FromMain)]</div>
+            }
+            else
+            {
+                <div class="alert alert-error mt">@T["admin.rules.testFail", Fmt.Money(t.Split.Shortage)]</div>
+            }
+        }
+    </div>
+    <div class="card">
+        <h2>@T["admin.rules.categories"]</h2>
+        <p class="muted small">@T["admin.rules.categoriesHint"]</p>
+        <form method="post" asp-page-handler="Categories" class="form-grid" data-confirm="@T["admin.rules.categoriesConfirm"]">
+            <div class="field"><label for="y">@T["admin.rules.youthMax"]</label><input id="y" type="number" name="YouthMaxAge" value="@Model.YouthMaxAge" min="14" max="99" /></div>
+            <div class="field"><label for="s">@T["admin.rules.seniorMin"]</label><input id="s" type="number" name="SeniorMinAge" value="@Model.SeniorMinAge" min="15" max="100" /></div>
+            <div class="full"><button class="btn btn-primary" type="submit">@T["action.save"]</button></div>
+        </form>
+    </div>
+    <div class="card">
+        <h2>@T["admin.rules.other"]</h2>
+        <form method="post" asp-page-handler="Settings" class="form-grid">
+            <div class="field"><label for="rc">@T["admin.rules.refundCap"]</label><input id="rc" type="number" step="0.01" min="0" name="RefundCap" value="@Model.RefundCap" /><span class="hint">@T["admin.rules.refundCapHint"]</span></div>
+            <div class="field"><label for="dl">@T["admin.rules.defaultLimit"]</label><input id="dl" type="number" min="0" name="DefaultLimitMb" value="@Model.DefaultLimitMb" /><span class="hint">@T["admin.rules.defaultLimitHint"]</span></div>
+            <div class="full"><button class="btn btn-primary" type="submit">@T["action.save"]</button></div>
+        </form>
+    </div>
+</div>

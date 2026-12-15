@@ -1,0 +1,59 @@
+@page
+@model NetworkModel
+@{
+    ViewData["Title"] = T["nav.admin.network"];
+}
+<div class="page-head"><div><h1>@T["nav.admin.network"]</h1><p class="subtitle">@T["admin.net.subtitle"]</p></div></div>
+<div class="grid-2">
+    <div class="card">
+        <h2>@T["admin.net.rate"]</h2>
+        <p class="muted small">@T["admin.net.rateHint"]</p>
+        <form method="post" asp-page-handler="Rate" class="form-grid">
+            <div class="field"><label for="p">@T["field.phone"]</label><input id="p" name="Phone" value="@Model.Phone" required /></div>
+            <div class="field"><label for="k">@T["col.type"]</label>
+                <select id="k" name="Kind">@foreach (var k in Enum.GetValues<UsageKind>()) { <option value="@k" selected="@(Model.Kind == k)">@T.Enum(k) (@BillingService.Unit(k))</option> }</select></div>
+            <div class="field"><label for="a">@T["support.volume"]</label><input id="a" name="Amount" type="number" min="1" max="1000000" value="@Model.Amount" required /></div>
+            <div class="field" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">@T["admin.net.send"]</button></div>
+        </form>
+        @if (Model.Last is { } r)
+        {
+            <div class="alert @(r.Allowed ? "alert-success" : "alert-error") mt">
+                <strong>@(r.Allowed ? T["admin.net.allowed"] : T["admin.net.denied"])</strong> @r.Code — @r.Message
+            </div>
+            <dl class="kv">
+                <dt>@T["admin.net.fromPackages"]</dt><dd>@r.FromPackages @(r.Deductions.Count > 0 ? "(" + string.Join(", ", r.Deductions.Select(d => $"#{d.PackageId}: {d.Amount}")) + ")" : "")</dd>
+                <dt>@T["support.money"]</dt><dd>@Fmt.Money(r.MoneyCharged)</dd>
+                <dt>@T["support.col.balance"]</dt><dd>@Fmt.Money(r.BalanceAfter)</dd>
+                <dt>@T["support.limit"]</dt><dd>@(r.LimitStatus is null ? "—" : T.Enum(r.LimitStatus.Value))</dd>
+            </dl>
+        }
+    </div>
+    <div class="card">
+        <h2>@T["admin.net.import"]</h2>
+        <p class="muted small">@T["admin.net.importHint"]</p>
+        <form method="post" asp-page-handler="Import" enctype="multipart/form-data" class="stack">
+            <div class="field"><label for="f">@T["admin.net.file"]</label><input id="f" type="file" name="file" accept=".csv,text/csv,text/plain" /></div>
+            <div class="field"><label for="csv">@T["admin.net.orPaste"]</label>
+                <textarea id="csv" name="Csv" class="mono" rows="6">@(Model.Csv ?? "+380671112233;data;250;LTE\n+380931234567;voice;12\n+380671112233;sms;3\n000;data;10")</textarea></div>
+            <button class="btn btn-primary" type="submit">@T["admin.net.importDo"]</button>
+        </form>
+        @if (Model.Import is { } i)
+        {
+            <div class="alert @(i.Errors.Count == 0 && i.Denied == 0 ? "alert-success" : "alert-warning") mt">@T["admin.net.importResult", i.Total, i.Applied, i.Denied, i.Errors.Count]</div>
+            @if (i.Errors.Count > 0) { <ul class="small">@foreach (var e in i.Errors.Take(20)) { <li>@e</li> }</ul> }
+        }
+    </div>
+    <div class="card">
+        <h2>@T["admin.net.jobs"]</h2>
+        <p class="muted small">@T["admin.net.jobsHint"]</p>
+        <div class="stack">
+            <form method="post" asp-page-handler="PeriodEnd" data-confirm="@T["admin.net.periodEndConfirm"]"><button class="btn btn-secondary btn-block" type="submit">@T["admin.net.periodEnd"]</button></form>
+            <form method="post" asp-page-handler="Recommend"><button class="btn btn-secondary btn-block" type="submit">@T["admin.net.recommend"]</button></form>
+        </div>
+    </div>
+    <div class="card">
+        <h2>@T["admin.net.failure"]</h2>
+        <p class="muted small">@T["admin.net.failureHint"]</p>
+        <form method="post" asp-page-handler="Fail" data-confirm="@T["admin.net.failConfirm"]" data-confirm-danger><button class="btn btn-danger" type="submit">@T["admin.net.fail"]</button></form>
+    </div>
+</div>

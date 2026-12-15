@@ -1,0 +1,40 @@
+@page
+@model TariffsModel
+@{
+    ViewData["Title"] = T["nav.admin.tariffs"];
+}
+<div class="page-head">
+    <div>
+        <h1>@T["nav.admin.tariffs"]</h1>
+        <p class="subtitle">@T["admin.tariffs.subtitle"]</p>
+    </div>
+    <a class="btn btn-primary" href="/Admin/TariffEdit">+ @T["admin.tariffs.new"]</a>
+</div>
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>@T["admin.tariffs.name"]</th><th class="num">@T["admin.tariffs.price"]</th><th>@T["admin.tariffs.packages"]</th><th>@T["admin.tariffs.category"]</th><th>@T["admin.tariffs.version"]</th><th class="num">@T["admin.tariffs.subs"]</th><th>@T["col.status"]</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var t in Model.Tariffs)
+            {
+                <tr>
+                    <td><strong>@t.Name</strong><br /><span class="small muted">@T.Enum(t.Focus)</span></td>
+                    <td class="num">@Fmt.Money(t.MonthlyPrice)</td>
+                    <td class="small">@Fmt.Data(t.DataMbIncluded) · @t.MinutesIncluded @T["support.min"] · @t.SmsIncluded SMS</td>
+                    <td>@(t.TargetCategory is null ? T["admin.tariffs.allCategories"] : T.Enum(t.TargetCategory.Value))</td>
+                    <td><span class="badge">v@(t.Version)</span><br /><span class="small muted">@T["admin.tariffs.from"] @Fmt.Date(t.EffectiveFrom)</span></td>
+                    <td class="num">@Model.Counts.GetValueOrDefault(t.Id)</td>
+                    <td><span class="badge @(t.IsActive ? "badge-success" : "badge-muted")">@(t.IsActive ? T["admin.tariffs.active"] : T["admin.tariffs.inactive"])</span></td>
+                    <td class="right nowrap">
+                        <a class="btn btn-secondary btn-sm" href="/Admin/TariffEdit?id=@t.Id">@T["action.edit"]</a>
+                        <form method="post" asp-page-handler="Toggle" class="inline">
+                            <input type="hidden" name="id" value="@t.Id" /><input type="hidden" name="active" value="@((!t.IsActive).ToString().ToLowerInvariant())" />
+                            <button class="btn @(t.IsActive ? "btn-ghost" : "btn-secondary") btn-sm" type="submit" data-confirm="@(t.IsActive ? T["admin.tariffs.deactivateConfirm", t.Name] : T["admin.tariffs.activateConfirm", t.Name])" @(t.IsActive ? "data-confirm-danger" : "")>@(t.IsActive ? T["admin.tariffs.deactivate"] : T["admin.tariffs.activate"])</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

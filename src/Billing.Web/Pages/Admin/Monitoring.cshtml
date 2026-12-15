@@ -1,0 +1,34 @@
+@page
+@model MonitoringModel
+@{
+    ViewData["Title"] = T["nav.admin.monitoring"];
+}
+<div class="page-head">
+    <div><h1>@T["nav.admin.monitoring"]</h1><p class="subtitle">@T["admin.mon.subtitle"]</p></div>
+    <div class="actions"><a class="btn btn-secondary" href="/health" target="_blank" rel="noopener">/health</a><a class="btn btn-ghost" href="/swagger" target="_blank" rel="noopener">Swagger</a></div>
+</div>
+<div class="chips mb">
+    <a class="chip @(!Model.Unack ? "active" : "")" href="?Unack=false">@T["support.all"]</a>
+    <a class="chip @(Model.Unack ? "active" : "")" href="?Unack=true">@T["admin.mon.unack"]</a>
+</div>
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>@T["col.time"]</th><th>@T["admin.mon.severity"]</th><th>@T["admin.mon.source"]</th><th>@T["col.message"]</th><th>@T["col.status"]</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var e in Model.Events)
+            {
+                <tr>
+                    <td class="nowrap">@Fmt.DateTime(e.At)</td>
+                    <td><span class="badge @(e.Severity == Severity.Critical ? "badge-danger" : e.Severity == Severity.Warning ? "badge-warning" : "badge-info")">@T.Enum(e.Severity)</span></td>
+                    <td class="mono small">@e.Source</td>
+                    <td class="small">@e.Message</td>
+                    <td>@if (e.AcknowledgedAt is null) { <span class="badge badge-warning">@T["admin.mon.open"]</span> } else { <span class="small muted">@T["admin.mon.ackBy", e.AcknowledgedBy ?? "", Fmt.DateTime(e.AcknowledgedAt)]</span> }</td>
+                    <td class="right">@if (e.AcknowledgedAt is null) { <form method="post" asp-page-handler="Ack" asp-route-id="@e.Id" class="inline"><button class="btn btn-secondary btn-sm" type="submit">@T["admin.mon.ack"]</button></form> }</td>
+                </tr>
+            }
+            @if (Model.Events.Count == 0) { <tr><td colspan="6" class="empty">@T["support.none"]</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>

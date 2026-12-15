@@ -1,0 +1,85 @@
+@page
+@model TicketModel
+@{
+    var t = Model.Ticket;
+    ViewData["Title"] = $"#{t?.Id} {t?.Subject}";
+}
+@section Head { <link rel="stylesheet" href="~/css/staff.css" asp-append-version="true" /> }
+@if (t is not null)
+{
+<div class="page-head">
+    <div>
+        <p class="subtitle"><a href="/Support/Tickets">← @T["nav.support.tickets"]</a></p>
+        <h1>#@t.Id · @t.Subject</h1>
+        <div class="row">
+            <span class="badge @TicketView.StatusClass(t.Status)">@T.Enum(t.Status)</span>
+            <span class="badge">@T.Enum(t.Type)</span>
+            <span class="badge @(t.Level == 2 ? "badge-danger" : "badge-muted")">@(t.Level == 2 ? T["support.level2"] : T["support.level1"])</span>
+        </div>
+    </div>
+    @if (!t.IsClosed && t.AssigneeId != User.UserId())
+    {
+        <form method="post" asp-page-handler="Take" asp-route-id="@t.Id"><button class="btn btn-primary" type="submit">@T["support.ticket.take"]</button></form>
+    }
+</div>
+<div class="grid-2">
+    <div class="stack">
+        <div class="card">
+            <dl class="kv">
+                <dt>@T["support.subscriber"]</dt><dd>@if (Model.Subscriber is not null) { <a href="/Support/Subscriber?id=@Model.Subscriber.Id">@Model.Subscriber.Name · @Fmt.Phone(Model.Subscriber.Phone)</a> }</dd>
+                <dt>@T["support.assignee"]</dt><dd>@(Model.AssigneeName ?? "—")</dd>
+                <dt>@T["col.created"]</dt><dd>@Fmt.DateTime(t.CreatedAt)</dd>
+                <dt>@T["support.updated"]</dt><dd>@Fmt.DateTime(t.UpdatedAt)</dd>
+                @if (t.Resolution is not null) { <dt>@T["support.ticket.resolution"]</dt><dd>@t.Resolution</dd> }
+            </dl>
+            <hr class="divider" />
+            <p style="white-space:pre-line">@t.Description</p>
+        </div>
+        <div class="card">
+            <h2>@T["support.ticket.comments"]</h2>
+            @if (t.Comments.Count == 0) { <p class="muted">@T["support.none"]</p> }
+            <ul class="list">
+                @foreach (var c in t.Comments)
+                {
+                    <li><div>
+                        <div class="row"><strong>@c.AuthorName</strong> <span class="small muted">@Fmt.DateTime(c.CreatedAt)</span>
+                            @if (c.IsInternal) { <span class="badge badge-warning">@T["support.ticket.internal"]</span> }</div>
+                        <div style="white-space:pre-line">@c.Text</div>
+                    </div></li>
+                }
+            </ul>
+            <form method="post" asp-page-handler="Comment" asp-route-id="@t.Id" class="stack mt">
+                <div class="field"><label for="txt">@T["support.ticket.addComment"]</label><textarea id="txt" name="Text" required maxlength="4000"></textarea></div>
+                <div class="row"><label class="check"><input type="checkbox" name="Internal" value="true" /> @T["support.ticket.internalHint"]</label><span class="spacer"></span>
+                    <button class="btn btn-secondary" type="submit">@T["support.ticket.send"]</button></div>
+            </form>
+        </div>
+    </div>
+    <div class="stack">
+        <div class="card">
+            <h2>@T["support.ticket.changeStatus"]</h2>
+            <form method="post" asp-page-handler="Status" asp-route-id="@t.Id" class="stack" data-confirm="@T["support.ticket.statusConfirm"]">
+                <div class="field"><label for="ns">@T["col.status"]</label>
+                    <select id="ns" name="NewStatus">
+                        @foreach (var s in new[] { TicketStatus.InProgress, TicketStatus.Resolved, TicketStatus.Rejected }) { <option value="@s">@T.Enum(s)</option> }
+                    </select></div>
+                <div class="field"><label for="res">@T["support.ticket.resolution"]</label><textarea id="res" name="Resolution" maxlength="2000" data-resolution-for="ns"></textarea>
+                    <span class="hint">@T["support.ticket.resolutionHint"]</span></div>
+                <button class="btn btn-primary" type="submit">@T["action.save"]</button>
+            </form>
+        </div>
+        @if (!t.IsClosed && t.Level == 1)
+        {
+            <div class="card">
+                <h2>@T["support.ticket.escalate"]</h2>
+                <p class="muted small">@T["support.ticket.escalateHint"]</p>
+                <form method="post" asp-page-handler="Escalate" asp-route-id="@t.Id" class="stack" data-confirm="@T["support.ticket.escalateConfirm"]">
+                    <div class="field"><label for="rsn">@T["support.ticket.escalateReason"]</label><textarea id="rsn" name="Reason" required maxlength="2000"></textarea></div>
+                    <button class="btn btn-danger" type="submit">@T["support.ticket.escalate"]</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>
+}
+@section Scripts { <script src="~/js/staff.js" asp-append-version="true"></script> }

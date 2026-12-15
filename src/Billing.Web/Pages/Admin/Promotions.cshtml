@@ -1,0 +1,84 @@
+@page
+@model PromotionsModel
+@{
+    ViewData["Title"] = T["nav.admin.promotions"];
+}
+<div class="page-head"><div><h1>@T["nav.admin.promotions"]</h1><p class="subtitle">@T["admin.promo.subtitle"]</p></div></div>
+<div class="grid-2">
+    <div class="card">
+        <h2>@T["admin.promo.promotions"]</h2>
+        <div class="table-wrap mb">
+            <table class="table">
+                <thead><tr><th>@T["admin.promo.name"]</th><th class="num">@T["admin.promo.minTopUp"]</th><th class="num">%</th><th class="num">@T["admin.promo.days"]</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.Promotions)
+                {
+                    <tr><td>@p.Name</td><td class="num">@Fmt.Money(p.MinTopUp)</td><td class="num">@Fmt.Points(p.Percent)</td><td class="num">@p.ValidDays</td>
+                        <td class="right"><form method="post" asp-page-handler="TogglePromotion" asp-route-id="@p.Id" class="inline">
+                            <button class="btn btn-sm @(p.IsActive ? "btn-ghost" : "btn-secondary")" type="submit">@(p.IsActive ? T["admin.promo.disable"] : T["admin.promo.enable"])</button></form>
+                            <span class="badge @(p.IsActive ? "badge-success" : "badge-muted")">@(p.IsActive ? T["admin.tariffs.active"] : T["admin.tariffs.inactive"])</span></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <form method="post" asp-page-handler="Promotion" class="form-grid">
+            <div class="field full"><label for="pn">@T["admin.promo.name"]</label><input id="pn" name="PromoName" required maxlength="100" /></div>
+            <div class="field"><label for="mt">@T["admin.promo.minTopUp"]</label><input id="mt" name="MinTopUp" type="number" step="0.01" min="0" value="200" /></div>
+            <div class="field"><label for="pc">@T["admin.promo.percent"]</label><input id="pc" name="Percent" type="number" step="0.1" min="0.1" max="50" value="7" /></div>
+            <div class="field"><label for="vd">@T["admin.promo.days"]</label><input id="vd" name="ValidDays" type="number" min="1" max="365" value="30" /></div>
+            <div class="field" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">@T["action.create"]</button></div>
+        </form>
+    </div>
+    <div class="card">
+        <h2>@T["admin.promo.codes"]</h2>
+        <div class="table-wrap mb">
+            <table class="table">
+                <thead><tr><th>@T["admin.promo.code"]</th><th class="num">₴</th><th class="num">@T["admin.promo.bonus"]</th><th class="num">@T["admin.promo.used"]</th><th>@T["admin.promo.expires"]</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var c in Model.Codes)
+                {
+                    <tr><td class="mono">@c.Code</td><td class="num">@Fmt.Points(c.Amount)</td><td class="num">@Fmt.Points(c.BonusAmount)</td><td class="num">@c.UsedCount / @c.MaxUses</td><td>@Fmt.Date(c.ExpiresAt)</td>
+                        <td class="right"><form method="post" asp-page-handler="ToggleCode" asp-route-id="@c.Id" class="inline">
+                            <button class="btn btn-sm @(c.IsActive ? "btn-ghost" : "btn-secondary")" type="submit">@(c.IsActive ? T["admin.promo.disable"] : T["admin.promo.enable"])</button></form></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <form method="post" asp-page-handler="Code" class="form-grid">
+            <div class="field"><label for="cc">@T["admin.promo.code"]</label><input id="cc" name="Code" required maxlength="32" pattern="[A-Za-z0-9\-]{4,32}" /></div>
+            <div class="field"><label for="ca">@T["col.amount"]</label><input id="ca" name="CodeAmount" type="number" step="0.01" min="0" value="0" /></div>
+            <div class="field"><label for="cb">@T["admin.promo.bonus"]</label><input id="cb" name="CodeBonus" type="number" step="0.01" min="0" value="50" /></div>
+            <div class="field"><label for="mu">@T["admin.promo.maxUses"]</label><input id="mu" name="MaxUses" type="number" min="1" value="100" /></div>
+            <div class="field"><label for="cd">@T["admin.promo.days"]</label><input id="cd" name="CodeDays" type="number" min="1" value="30" /></div>
+            <div class="field" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">@T["action.create"]</button></div>
+        </form>
+    </div>
+    <div class="card">
+        <h2>@T["admin.promo.exchange"]</h2>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>@T["admin.promo.name"]</th><th class="num">@T["admin.promo.cost"]</th><th>@T["admin.promo.package"]</th><th class="num">@T["admin.promo.days"]</th></tr></thead>
+                <tbody>
+                @foreach (var o in Model.Exchange)
+                {
+                    <tr><td>@o.Name</td><td class="num">@Fmt.Points(o.CostPoints)</td><td>@T.Enum(o.PackageKind) · @(o.PackageKind == PackageKind.Data ? Fmt.Data(o.PackageAmount) : o.PackageAmount.ToString())</td><td class="num">@o.ValidDays</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card">
+        <h2>@T["admin.promo.addons"]</h2>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>@T["admin.promo.name"]</th><th class="num">@T["admin.tariffs.price"]</th><th>@T["admin.promo.package"]</th><th class="num">@T["admin.promo.days"]</th></tr></thead>
+                <tbody>
+                @foreach (var o in Model.Addons)
+                {
+                    <tr><td>@o.Name</td><td class="num">@Fmt.Money(o.Price)</td><td>@T.Enum(o.Kind) · @(o.Kind == PackageKind.Data ? Fmt.Data(o.Amount) : o.Amount.ToString())</td><td class="num">@o.ValidDays</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,39 @@
+@page
+@model ReportsModel
+@{
+    ViewData["Title"] = T["nav.admin.reports"];
+    var q = $"Type={Model.Type}&From={Model.From:yyyy-MM-dd}&To={Model.To:yyyy-MM-dd}";
+}
+<div class="page-head"><div><h1>@T["nav.admin.reports"]</h1><p class="subtitle">@T["admin.reports.subtitle"]</p></div></div>
+<form method="get" class="toolbar" data-no-disable>
+    <div class="field"><label for="ty">@T["col.type"]</label>
+        <select id="ty" name="Type">@foreach (var t in Enum.GetValues<ReportType>()) { <option value="@t" selected="@(Model.Type == t)">@T.Enum(t)</option> }</select></div>
+    <div class="field"><label for="f">@T["admin.reports.from"]</label><input id="f" type="date" name="From" value="@Model.From?.ToString("yyyy-MM-dd")" /></div>
+    <div class="field"><label for="t">@T["admin.reports.to"]</label><input id="t" type="date" name="To" value="@Model.To?.ToString("yyyy-MM-dd")" /></div>
+    <button class="btn btn-secondary" type="submit">@T["admin.reports.build"]</button>
+    <span class="spacer"></span>
+    <a class="btn btn-primary" href="?handler=Export&format=csv&@q">CSV</a>
+    <a class="btn btn-primary" href="?handler=Export&format=xlsx&@q">XLSX</a>
+</form>
+@if (Model.Table is { } tbl)
+{
+    <div class="card">
+        <div class="card-head"><h2>@tbl.Title</h2><span class="muted small">@T["admin.reports.rows", tbl.Rows.Count]</span></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr>@foreach (var c in tbl.Columns) { <th>@c</th> }</tr></thead>
+                <tbody>
+                @foreach (var row in tbl.Rows.Take(50))
+                {
+                    <tr>@foreach (var cell in row)
+                        {
+                            <td class="@(cell is decimal or int or long ? "num" : "")">@(cell switch { decimal d => d.ToString("N2"), DateTime dt => Fmt.DateTime(dt), null => "", _ => cell.ToString() })</td>
+                        }</tr>
+                }
+                @if (tbl.Rows.Count == 0) { <tr><td colspan="@tbl.Columns.Count" class="empty">@T["support.none"]</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        @if (tbl.Rows.Count > 50) { <p class="small muted mt mb-0">@T["admin.reports.preview", tbl.Rows.Count]</p> }
+    </div>
+}

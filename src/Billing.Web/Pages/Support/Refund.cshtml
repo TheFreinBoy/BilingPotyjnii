@@ -1,0 +1,65 @@
+@page
+@model RefundModel
+@{
+    ViewData["Title"] = T["support.refund.title"];
+}
+<div class="page-head">
+    <div>
+        <h1>@T["support.refund.title"]</h1>
+        <p class="subtitle">@T["support.refund.subtitle"]</p>
+    </div>
+</div>
+@if (Model.Preview is { } p)
+{
+    var tx = p.Transaction;
+    <div class="grid-2">
+        <div class="card">
+            <h2>@T["support.refund.transaction", tx.Id]</h2>
+            <dl class="kv">
+                <dt>@T["field.phone"]</dt><dd class="mono"><a href="/Support/Subscriber?id=@tx.UserId&tab=payments">@(Model.SubscriberPhone is null ? "—" : Fmt.Phone(Model.SubscriberPhone))</a></dd>
+                <dt>@T["col.type"]</dt><dd>@T.Enum(tx.Type)</dd>
+                <dt>@T["col.channel"]</dt><dd>@(tx.Channel is null ? "—" : T.Enum(tx.Channel.Value))</dd>
+                <dt>@T["col.amount"]</dt><dd><strong>@Fmt.Money(tx.Amount)</strong></dd>
+                <dt>@T["col.time"]</dt><dd>@Fmt.DateTime(tx.CreatedAt)</dd>
+                <dt>@T["col.status"]</dt><dd>@T.Enum(tx.Status)</dd>
+                <dt>@T["col.description"]</dt><dd>@tx.Description</dd>
+            </dl>
+        </div>
+        <div class="card">
+            <h2>@T["support.refund.bonuses"]</h2>
+            @if (p.LinkedBonuses.Count == 0)
+            {
+                <p class="muted">@T["support.refund.noBonuses"]</p>
+            }
+            else
+            {
+                <div class="table-wrap mb">
+                    <table class="table">
+                        <thead><tr><th>@T["col.type"]</th><th class="num">@T["support.refund.accrued"]</th><th class="num">@T["support.refund.left"]</th><th>@T["col.status"]</th></tr></thead>
+                        <tbody>
+                        @foreach (var b in p.LinkedBonuses)
+                        {
+                            var spent = b.Remaining < b.Amount && b.Status == BonusStatus.Active;
+                            <tr><td>@T.Enum(b.Type) <span class="small muted">@b.Note</span></td><td class="num">@Fmt.Points(b.Amount)</td><td class="num">@Fmt.Points(b.Remaining)</td>
+                                <td><span class="badge @(spent ? "badge-danger" : b.Status == BonusStatus.Cancelled ? "badge-muted" : "badge-success")">@(spent ? T["support.refund.spent"] : b.Status == BonusStatus.Cancelled ? T["support.refund.cancelled"] : T["support.refund.cancellable"])</span></td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <p>@T["support.refund.toCancel"] <strong>@Fmt.Points(p.BonusToCancel)</strong></p>
+            }
+            @if (!p.CanRefund && !HttpMethods.IsPost(Request.Method))
+            {
+                <div class="alert alert-error" role="alert">@p.BlockReason</div>
+            }
+            else
+            {
+                <form method="post" class="stack" data-confirm="@T["support.refund.confirm", Fmt.Money(tx.Amount), Fmt.Points(p.BonusToCancel)]" data-confirm-title="@T["support.refund.title"]" data-confirm-ok="@T["support.refund.do"]" data-confirm-danger>
+                    <input type="hidden" name="TransactionId" value="@tx.Id" />
+                    <div class="field"><label for="reason">@T["support.refund.reason"]</label><input id="reason" name="Reason" required maxlength="300" /></div>
+                    <button class="btn btn-danger" type="submit">@T["support.refund.do"]</button>
+                </form>
+            }
+        </div>
+    </div>
+}

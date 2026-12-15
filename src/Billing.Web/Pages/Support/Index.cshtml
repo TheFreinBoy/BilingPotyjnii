@@ -1,0 +1,35 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = T["support.search.title"];
+}
+<div class="page-head">
+    <div>
+        <h1>@T["support.search.title"]</h1>
+        <p class="subtitle">@T["support.search.subtitle"]</p>
+    </div>
+    <a class="btn btn-secondary" href="/Support/Tickets">@T["nav.support.tickets"]</a>
+</div>
+<div class="card">
+    <div class="field mb">
+        <label for="q">@T["support.search.label"]</label>
+        <input id="q" type="search" autocomplete="off" placeholder="067 111 22 33 / Олена" autofocus
+               data-support-search="/api/support/search" data-target="#results" data-empty="@T["support.search.empty"]" />
+        <span class="hint">@T["support.search.hint"]</span>
+    </div>
+    <div class="table-wrap">
+        <table class="table" aria-live="polite">
+            <thead><tr><th>@T["field.phone"]</th><th>@T["field.name"]</th><th>@T["support.col.tariff"]</th><th class="num">@T["support.col.balance"]</th><th></th></tr></thead>
+            <tbody id="results"></tbody>
+        </table>
+    </div>
+</div>
+<template id="search-row">
+    <tr>
+        <td class="mono nowrap" data-f="phone"></td>
+        <td><span data-f="name"></span> <span class="badge badge-danger" data-f="blocked" hidden>@T["support.blocked"]</span></td>
+        <td data-f="tariff"></td>
+        <td class="num" data-f="balance"></td>
+        <td class="right"><a class="btn btn-secondary btn-sm" data-f="link" href="/Support/Subscriber?id=__id__">@T["support.openCard"]</a></td>
+    </tr>
+</template>
