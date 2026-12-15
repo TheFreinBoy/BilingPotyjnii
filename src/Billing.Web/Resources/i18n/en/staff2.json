@@ -6,6 +6,7 @@
   "reco.reason.cheaper": "{0} cheaper than your current plan",
   "notif.better_tariff.title": "A better plan is available",
   "notif.better_tariff.body": "The «{tariff}» plan would cost you {cost} a month instead of {current}: {reason}.",
+  "admin.reports.subtitle": "Preview and export to CSV, Excel or PDF. Every export is audited.",
   "staff2.pdf.generated": "Generated",
   "staff2.pdf.page": "Page",
   "staff2.pdf.period": "Period: {0} — {1}",

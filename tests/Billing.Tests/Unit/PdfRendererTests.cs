@@ -32,9 +32,26 @@ public sealed class PdfRendererTests
         Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf, 0, 4));
         Assert.True(PageCount(pdf) > 0);
         var dir = Environment.GetEnvironmentVariable("PDF_SAMPLE_DIR");
-        if (!string.IsNullOrEmpty(dir)) File.WriteAllBytes(Path.Combine(dir, "sample-report.pdf"), pdf);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            File.WriteAllBytes(Path.Combine(dir, "sample-report.pdf"), pdf);
+            File.WriteAllBytes(Path.Combine(dir, "sample-report-p1.png"), _renderer.RenderImages(table, Meta).First());
+        }
     }
 
+
+    [Fact]
+    public void Render_CyrillicAndSymbols_AllGlyphsAvailableInBundledFont()
+    {
+        var previous = QuestPDF.Settings.CheckIfAllTextGlyphsAreAvailable;
+        QuestPDF.Settings.CheckIfAllTextGlyphsAreAvailable = true; // кидає виняток, якщо у шрифті немає гліфа («тофу»)
+        try
+        {
+            var ex = Record.Exception(() => _renderer.Render(Table(5), Meta));
+            Assert.Null(ex);
+        }
+        finally { QuestPDF.Settings.CheckIfAllTextGlyphsAreAvailable = previous; }
+    }
     [Fact]
     public void Render_ManyRows_SplitsIntoSeveralPages()
     {

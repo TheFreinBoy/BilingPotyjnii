@@ -6,6 +6,7 @@
   "reco.reason.cheaper": "дешевше за поточний тариф на {0}",
   "notif.better_tariff.title": "Є вигідніший тариф",
   "notif.better_tariff.body": "Тариф «{tariff}» обійдеться вам у {cost} на місяць замість {current}: {reason}.",
+  "admin.reports.subtitle": "Попередній перегляд і експорт у CSV, Excel або PDF. Кожен експорт фіксується в аудиті.",
   "staff2.pdf.generated": "Сформовано",
   "staff2.pdf.page": "Сторінка",
   "staff2.pdf.period": "Період: {0} — {1}",

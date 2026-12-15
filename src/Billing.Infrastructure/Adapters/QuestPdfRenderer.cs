@@ -21,7 +21,13 @@ public sealed class QuestPdfRenderer : IPdfRenderer
         QuestPDF.Settings.UseEnvironmentFonts = false;
     }
 
-    public byte[] Render(ReportTable table, PdfMeta meta)
+    public byte[] Render(ReportTable table, PdfMeta meta) => Build(table, meta).GeneratePdf();
+
+    /// <summary>Растрові зображення сторінок (попередній перегляд і візуальна перевірка кирилиці).</summary>
+    public IEnumerable<byte[]> RenderImages(ReportTable table, PdfMeta meta, int dpi = 110) =>
+        Build(table, meta).GenerateImages(new ImageGenerationSettings { RasterDpi = dpi, ImageFormat = ImageFormat.Png });
+
+    private static IDocument Build(ReportTable table, PdfMeta meta)
     {
         var columns = table.Columns.Count == 0 ? 1 : table.Columns.Count;
         return Document.Create(doc => doc.Page(page =>
@@ -48,7 +54,7 @@ public sealed class QuestPdfRenderer : IPdfRenderer
             {
                 t.ColumnsDefinition(cd =>
                 {
-                    for (var i = 0; i < columns; i++) cd.RelativeColumn();
+                    foreach (var w in ColumnWeights(table, columns)) cd.RelativeColumn(w);
                 });
                 t.Header(h =>
                 {
@@ -80,6 +86,21 @@ public sealed class QuestPdfRenderer : IPdfRenderer
                 x.Span(" / ").FontSize(8);
                 x.TotalPages().FontSize(8);
             });
-        })).GeneratePdf();
+        }));
+    }
+
+    /// <summary>Ширини колонок пропорційно середній довжині тексту (вибірка перших 200 рядків), у межах 4…40 символів.</summary>
+    private static float[] ColumnWeights(ReportTable table, int columns)
+    {
+        var weights = new float[columns];
+        var sample = table.Rows.Take(200).ToList();
+        for (var i = 0; i < columns; i++)
+        {
+            var header = i < table.Columns.Count ? table.Columns[i].Length : 4;
+            var avg = sample.Count == 0 ? header
+                : sample.Average(r => i < r.Count ? TableExport.FormatCell(r[i]).Length : 0);
+            weights[i] = Math.Clamp((float)Math.Max(avg, header * 0.6), 4f, 40f);
+        }
+        return weights;
     }
 }
