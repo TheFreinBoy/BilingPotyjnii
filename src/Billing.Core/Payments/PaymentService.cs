@@ -403,7 +403,7 @@ public sealed class PaymentService(
             BalanceAfter = user.Balance, Status = TransactionStatus.Completed, Description = $"Коригування: {reason}", CreatedAt = clock.Now(),
         };
         db.Transactions.Add(tx);
-        audit.Record(actor, AuditActions.BalanceAdjusted, nameof(User), userId, $"{delta:+0.00;-0.00} грн: {reason}");
+        audit.Record(actor, AuditActions.BalanceAdjusted, nameof(User), userId, FormattableString.Invariant($"{delta:+0.00;-0.00} грн: {reason}"));
         await db.SaveChangesAsync(ct);
         return tx;
     }

@@ -1,0 +1,51 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Versions
+        run: |
+          dotnet --info
+          git --version
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Test with coverage
+        run: dotnet test tests/Billing.Tests/Billing.Tests.csproj --collect:"XPlat Code Coverage" --results-directory TestResults --logger "trx;LogFileName=results.trx"
+
+      - name: Coverage report
+        if: always()
+        run: dotnet reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:coverage-report -reporttypes:"Html;TextSummary;MarkdownSummaryGithub"
+
+      - name: Coverage summary
+        if: always() && runner.os == 'Linux'
+        run: cat coverage-report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report-${{ matrix.os }}
+          path: |
+            coverage-report
+            TestResults/**/*.trx

@@ -1,0 +1,106 @@
+# Білінг АВПЗ — навчальний білінг мобільного оператора
+
+Веб-застосунок білінгу: кабінет абонента (баланс, поповнення, тарифи, пакети, бонуси, ліміт трафіку, звернення),
+панель підтримки та консоль адміністратора. Специфікація — «Білінг АВПЗ», беклог — Jira, проєкт **BILL**.
+
+| Шар | Проєкт | Що всередині |
+|---|---|---|
+| Бізнес-логіка | `src/Billing.Core` | 9 пакетів: Accounts, Tariffs, Billing (Split Billing, тарифікація, ліміт), Recommendations, Payments, Bonuses, Notifications, Support, Administration |
+| Зберігання даних | `src/Billing.Infrastructure` | EF Core 10 + SQLite, сідер демо-даних, адаптери SMS-шлюзу та платіжного шлюзу (симулятори) |
+| Представлення | `src/Billing.Web` | ASP.NET Core Razor Pages, REST API, Swagger, локалізація UA/EN |
+| Тести | `tests/Billing.Tests` | xUnit + Moq + SQLite in-memory: модульні, mock/stub, інтеграційні |
+
+## Вимоги
+
+- **.NET SDK 10.0.201** або новіший 10.0.2xx (закріплено в `global.json`). Перевірка: `dotnet --version`.
+- Git. IDE не потрібна: усе нижче виконується з командного рядка (Rider / Visual Studio / VS Code — за бажанням).
+
+## Запуск застосунку
+
+```bash
+dotnet run --project src/Billing.Web
+# http://localhost:5213 · Swagger: /swagger · SMS-симулятор: /Dev/Sms
+```
+
+База `billing.db` створюється й наповнюється демо-даними при першому запуску.
+Демо-входи — у `src/Billing.Infrastructure/Data/DbSeeder.cs` (константи `DemoPhone`, `AdminPhone`, `SupportPhone`).
+Тестова картка для оплати: `4242 4242 4242 4242` (успіх), `4000 0000 0000 0002` (відмова).
+
+## Тести
+
+Однакові команди для всіх ОС; відрізняється лише встановлення SDK.
+
+| Дія | Windows (PowerShell) | Linux / macOS (bash, zsh) |
+|---|---|---|
+| Встановити SDK | `winget install Microsoft.DotNet.SDK.10` | Linux: `sudo apt-get install -y dotnet-sdk-10.0` або [dotnet-install.sh](https://learn.microsoft.com/dotnet/core/tools/dotnet-install-script); macOS: `brew install --cask dotnet-sdk` |
+| Перевірити версію | `dotnet --version` | `dotnet --version` |
+| Відновити інструменти | `dotnet tool restore` | `dotnet tool restore` |
+| **Запустити всі тести** | `dotnet test` | `dotnet test` |
+| Один тест за назвою | `dotnet test --filter "FullyQualifiedName~LimitPolicyTests"` | те саме |
+| Лише модульні | `dotnet test --filter "FullyQualifiedName~Billing.Tests.Unit"` | те саме |
+| Кирилиця у виводі | `[Console]::OutputEncoding = [Text.Encoding]::UTF8` | зазвичай не потрібно |
+
+### Покриття коду
+
+```bash
+dotnet tool restore
+dotnet test --collect:"XPlat Code Coverage" --results-directory TestResults
+dotnet reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:coverage-report -reporttypes:"Html;TextSummary"
+```
+
+Відкрити `coverage-report/index.html` (Windows: `start coverage-report/index.html`, macOS: `open …`, Linux: `xdg-open …`).
+Поточний результат: **84.3 % рядків**, 62.8 % гілок — див. `docs/coverage.md`.
+
+### Контейнер (будь-яка ОС з Docker)
+
+```bash
+docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet test
+```
+
+(PowerShell: `-v "${PWD}:/src"`.)
+
+### CI
+
+`.github/workflows/tests.yml` запускає тести з покриттям на **Ubuntu, Windows і macOS** на кожен push у `main`
+і на кожен pull request; HTML-звіт покриття — в артефактах прогону.
+
+## Версії інструментів
+
+| Інструмент | Версія | Де зафіксовано |
+|---|---|---|
+| .NET SDK | 10.0.201 | `global.json` |
+| xUnit / runner / Test SDK | 2.9.3 / 3.1.4 / 17.14.1 | `tests/Billing.Tests/Billing.Tests.csproj` |
+| Moq | 4.21.0 | те саме |
+| EF Core SQLite | 10.0.16 | `src/Billing.Infrastructure/*.csproj`, тестовий проєкт |
+| coverlet.collector | 6.0.4 | тестовий проєкт |
+| ReportGenerator | 5.6.3 | `.config/dotnet-tools.json` |
+
+## Відтворюваність
+
+- Тести не залежать від дати (`FakeClock`), часового поясу (дати в UTC), мови ОС і регіональних налаштувань
+  (`InvariantCulture`; тест підпису шлюзу явно перевіряє культуру `uk-UA`), мережі, портів і порядку запуску
+  (окрема SQLite `:memory:` на кожен тест, звільняється в `Dispose`).
+- Жодних абсолютних шляхів у тестах. `.gitattributes`: `* text=auto`, LF для коду. Файли — UTF-8.
+- Деталі: `docs/environment.md`.
+
+## Документація лабораторної «Автоматизоване тестування ПЗ»
+
+| Завдання | Документ |
+|---|---|
+| 1. Середовище, тест-дизайн | [`docs/environment.md`](docs/environment.md), [`docs/test-cases.md`](docs/test-cases.md) |
+| 2. TDD (BILL-32) | [`docs/tdd-log.md`](docs/tdd-log.md) |
+| 3. Mock і stub | [`docs/mock-vs-stub.md`](docs/mock-vs-stub.md) |
+| 4. Інтеграційні тести | `tests/Billing.Tests/Integration/` |
+| 5. Покриття, мутації, дефект | [`docs/coverage.md`](docs/coverage.md), [`docs/mutation-testing.md`](docs/mutation-testing.md), [`docs/bug-report.md`](docs/bug-report.md) |
+| 6. Переносимість | цей README, [`.github/workflows/tests.yml`](.github/workflows/tests.yml) |
+| 7. Простежуваність, ретроспектива | [`docs/traceability.md`](docs/traceability.md), [`docs/retrospective.md`](docs/retrospective.md) |
+
+Структура тестів:
+
+```
+tests/Billing.Tests/
+  Support/      FakeClock, TestDb (SQLite :memory: + усі сервіси, Mock<INotificationSender>, Mock<IPaymentGateway>)
+  Unit/         чисті функції: LimitPolicy (TDD), SplitBilling, TrafficRating, BonusPolicy, Money, політики акаунта, ціни, експорт
+  Mocks/        mock SMS-шлюзу, stub/mock платіжного шлюзу
+  Integration/  шар даних, наскрізні сценарії, адаптери, сідер, DI
+```
