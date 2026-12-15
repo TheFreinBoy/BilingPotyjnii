@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddSingleton<ISecretGenerator, SecretGenerator>();
         services.AddSingleton<INotificationSender, OutboxNotificationSender>();
         services.AddSingleton<IPaymentGateway, SimulatedPaymentGateway>();
+        services.AddSingleton<IPdfRenderer, QuestPdfRenderer>();
         services.AddSingleton<NotificationTemplates>();
 
         services.AddScoped<IAuditLog, AuditLog>();

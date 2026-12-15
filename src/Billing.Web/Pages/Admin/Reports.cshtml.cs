@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Billing.Web.Pages.Admin;
 
-/// <summary>Звіти з експортом у CSV / XLSX (Spec #18, FR 1.3.2); кожен експорт пишеться в аудит.</summary>
-public class ReportsModel(AdminService admin, IBillingDb db, TimeProvider clock) : AppPage
+/// <summary>Звіти з експортом у CSV / XLSX / PDF (Spec #18, FR 1.3.2); кожен експорт пишеться в аудит.</summary>
+public class ReportsModel(AdminService admin, IBillingDb db, TimeProvider clock, IPdfRenderer pdf) : AppPage
 {
     [BindProperty(SupportsGet = true)] public ReportType Type { get; set; } = ReportType.Revenue;
     [BindProperty(SupportsGet = true)] public DateTime? From { get; set; }
@@ -33,12 +33,21 @@ public class ReportsModel(AdminService admin, IBillingDb db, TimeProvider clock)
     {
         var (f, t) = Range();
         var table = await admin.BuildReportAsync(Type, f, t);
-        var xlsx = string.Equals(format, "xlsx", StringComparison.OrdinalIgnoreCase);
-        admin.RecordExport(Actor, Type, xlsx ? "xlsx" : "csv", f, t);
+        var fmt = (format ?? "csv").ToLowerInvariant() switch { "xlsx" => "xlsx", "pdf" => "pdf", _ => "csv" };
+        admin.RecordExport(Actor, Type, fmt, f, t);
         await db.SaveChangesAsync();
-        var name = $"report-{Type.ToString().ToLowerInvariant()}-{From:yyyyMMdd}-{To:yyyyMMdd}";
-        return xlsx
-            ? File(TableExport.ToXlsx(table), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx")
-            : File(TableExport.ToCsv(table), "text/csv; charset=utf-8", name + ".csv");
+        var type = Type.ToString().ToLowerInvariant();
+        var name = $"report-{type}-{From:yyyyMMdd}-{To:yyyyMMdd}";
+        var now = Fmt.Local(clock.Now());
+        return fmt switch
+        {
+            "xlsx" => File(TableExport.ToXlsx(table), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx"),
+            "pdf" => File(pdf.Render(table, new PdfMeta(
+                    T.Enum(Type),
+                    T["staff2.pdf.period", Fmt.Date(f), Fmt.Date(t.AddDays(-1))] + " · " + T["admin.reports.rows", table.Rows.Count],
+                    now, T["staff2.pdf.generated"], T["staff2.pdf.page"])),
+                "application/pdf", $"report-{type}-{now:yyyyMMdd}.pdf"),
+            _ => File(TableExport.ToCsv(table), "text/csv; charset=utf-8", name + ".csv"),
+        };
     });
 }
