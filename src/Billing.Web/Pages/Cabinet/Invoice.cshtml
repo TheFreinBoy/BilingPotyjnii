@@ -22,7 +22,7 @@ else if (i.Status == InvoiceStatus.Pending && last?.Status == AttemptStatus.Fail
 {
     <div class="alert alert-error" role="alert">
         <div><strong>@T["cabinet.invoice.failed"]</strong><br />@last.Error</div>
-        <form method="post" asp-page-handler="Gateway" class="inline" style="margin-left:auto">
+        <form method="post" asp-route-id="@Model.Id" asp-page-handler="Gateway" class="inline" style="margin-left:auto">
             <input type="hidden" name="channel" value="@last.Channel" />
             <button class="btn btn-sm btn-danger" type="submit">@T["cabinet.invoice.retry"]</button>
         </form>
@@ -73,7 +73,7 @@ else if (i.Status == InvoiceStatus.Pending && last?.Status == AttemptStatus.Fail
                         </dl>
                         @if (Model.Split.Success)
                         {
-                            <form method="post" asp-page-handler="Balance" class="mt"
+                            <form method="post" asp-route-id="@Model.Id" asp-page-handler="Balance" class="mt"
                                   data-confirm="@T["cabinet.invoice.balanceConfirm", Fmt.Points(Model.Split.FromBonus), Fmt.Money(Model.Split.FromMain), i.Description]" data-confirm-title="@T["cabinet.invoice.payTitle"]">
                                 <button class="btn btn-primary btn-block" type="submit">@T["cabinet.invoice.payBalance"]</button>
                             </form>
@@ -94,7 +94,7 @@ else if (i.Status == InvoiceStatus.Pending && last?.Status == AttemptStatus.Fail
                 <div class="stack">
                     @foreach (var c in InvoiceModel.GatewayChannels)
                     {
-                        <form method="post" asp-page-handler="Gateway"
+                        <form method="post" asp-route-id="@Model.Id" asp-page-handler="Gateway"
                               data-confirm="@T["cabinet.invoice.gatewayConfirm", Fmt.Money(i.Amount), T.Enum(c)]" data-confirm-title="@T["cabinet.invoice.payTitle"]">
                             <input type="hidden" name="channel" value="@c" />
                             <button class="btn @(c == PaymentChannel.Card ? "btn-primary" : "btn-secondary") btn-block" type="submit">@T["cabinet.invoice.payWith", T.Enum(c)]</button>
@@ -103,7 +103,7 @@ else if (i.Status == InvoiceStatus.Pending && last?.Status == AttemptStatus.Fail
                 </div>
             }
             <hr class="divider" />
-            <form method="post" asp-page-handler="Cancel" data-confirm="@T["cabinet.invoice.cancelConfirm"]" data-confirm-danger>
+            <form method="post" asp-route-id="@Model.Id" asp-page-handler="Cancel" data-confirm="@T["cabinet.invoice.cancelConfirm"]" data-confirm-danger>
                 <button class="btn btn-ghost btn-sm" type="submit">@T["cabinet.invoice.cancel"]</button>
             </form>
         </div>
