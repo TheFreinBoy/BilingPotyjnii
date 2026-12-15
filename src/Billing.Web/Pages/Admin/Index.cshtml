@@ -47,6 +47,16 @@
             }
         </div>
         <div class="bars-axis"><span>@d.RevenueByDay.First().Day.ToString("dd.MM")</span><span>@d.RevenueByDay.Last().Day.ToString("dd.MM")</span></div>
+        @* 1.1.1: графік — картинка для скрінрідера, тож значення по днях дублюються прихованою таблицею. *@
+        <div class="chart-data"><table>
+            <caption>@T["admin.dash.revenueByDay"]</caption>
+            <tbody>
+            @foreach (var day in d.RevenueByDay)
+            {
+                <tr><th scope="row">@day.Day.ToString("dd.MM")</th><td>@Fmt.Money(day.Value)</td></tr>
+            }
+            </tbody>
+        </table></div>
     }
 </div>
 <div class="grid-2 mt">

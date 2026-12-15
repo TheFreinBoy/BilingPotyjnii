@@ -1,0 +1,19 @@
+/* Доступність (NFR-U-1, WCAG 2.1 AA): доповнення до site.css. Див. docs/nfr-measurements.md. */
+
+/* Посилання «Перейти до вмісту» видно лише при фокусі з клавіатури. */
+.skip-link:focus, .skip-link:focus-visible { z-index: 1000; }
+
+/* Активний пункт меню: крім кольору, позначка формою (1.4.1 — не лише колір). */
+.nav a[aria-current="page"] > span:first-of-type { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+/* Ціль натискання не менше 24×24 px (2.5.8, рекомендація для AA у WCAG 2.2). */
+.icon-btn, .lang-menu > summary { min-width: 40px; min-height: 40px; }
+
+/* Таблиця даних для графіка: доступна скрінрідерам, прихована візуально. */
+.chart-data { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Режим високої контрастності Windows: зберігаємо видимі межі карток і фокус. */
+@media (forced-colors: active) {
+  .card, .btn, .icon-btn, .alert { border: 1px solid CanvasText; }
+  :focus-visible { outline: 3px solid Highlight; }
+}
