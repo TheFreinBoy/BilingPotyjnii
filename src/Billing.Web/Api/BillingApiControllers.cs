@@ -227,3 +227,22 @@ public sealed class CryptoCallbackApiController(CryptoPaymentService crypto, IOp
 }
 
 public sealed record CryptoCallbackDto(int CryptoInvoiceId, string TxHash, decimal CryptoAmount);
+
+/// <summary>
+/// Callback LiqPay (server_url): форма з полями data і signature. Підпис перевіряється в постійному часі;
+/// результат проходить спільний ідемпотентний шлях оплати — повторний callback не зараховується двічі.
+/// </summary>
+[ApiController]
+[Route("api/payments/liqpay")]
+public sealed class LiqPayCallbackApiController(LiqPayCallbackProcessor processor) : ControllerBase
+{
+    [HttpPost("callback")]
+    [Consumes("application/x-www-form-urlencoded")]
+    public async Task<IActionResult> Callback([FromForm] string? data, [FromForm] string? signature, CancellationToken ct) =>
+        await processor.HandleCallbackAsync(data, signature, ct) switch
+        {
+            LiqPayOutcome.InvalidSignature => Unauthorized(new ProblemDetails { Status = 401, Title = "INVALID_SIGNATURE" }),
+            LiqPayOutcome.UnknownOrder => NotFound(new ProblemDetails { Status = 404, Title = "ORDER_NOT_FOUND" }),
+            var outcome => Ok(new { outcome = outcome.ToString() }),
+        };
+}

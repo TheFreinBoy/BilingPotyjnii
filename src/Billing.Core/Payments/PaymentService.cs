@@ -10,7 +10,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Billing.Core.Payments;
 
-public enum CallbackOutcome { Applied, Declined, Duplicate }
+/// <summary>Результат обробки callback-у. Pending — провайдер ще не завершив операцію (3DS, очікування), стан не змінено.</summary>
+public enum CallbackOutcome { Applied, Declined, Duplicate, Pending }
 
 public sealed record RefundPreview(
     FinancialTransaction Transaction,
@@ -56,7 +57,7 @@ public sealed class PaymentService(
         if (existing is not null) return existing;
         _ = await db.Users.FindAsync([userId], ct) ?? throw new NotFoundException(ErrorCodes.UserNotFound, "Абонента не знайдено.");
 
-        var invoice = TariffService.NewInvoice(userId, InvoicePurpose.TopUp, amount, idemKey, $"Поповнення рахунку ({channel})", clock.Now());
+        var invoice = TariffService.NewInvoice(userId, InvoicePurpose.TopUp, amount, idemKey, $"Поповнення рахунку · {ChannelName(channel)}", clock.Now());
         invoice.Channel = channel;
         if (channel == PaymentChannel.Terminal)
             invoice.TerminalCode = await NewTerminalCodeAsync(ct);
@@ -88,14 +89,34 @@ public sealed class PaymentService(
         return await q.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id).Take(200).ToListAsync(ct);
     }
 
+    /// <summary>
+    /// Скасування власного неоплаченого інвойсу абонентом. Незавершені спроби оплати (шлюз, крипто)
+    /// закриваються, зарезервована підписка звільняється; пізні callback-и за скасованим інвойсом
+    /// гроші не зараховують (<see cref="HandleGatewayResultAsync"/>).
+    /// </summary>
     public async Task CancelInvoiceAsync(int invoiceId, int userId, CancellationToken ct = default)
     {
         var invoice = await GetInvoiceAsync(invoiceId, userId, ct);
         if (invoice.Status != InvoiceStatus.Pending)
             throw new BillingException(ErrorCodes.InvoiceNotPending, "Інвойс уже оброблено.");
+        var now = clock.Now();
         invoice.Status = InvoiceStatus.Cancelled;
         if (invoice.Subscription is { Status: SubscriptionStatus.PendingPayment } sub)
             sub.Status = SubscriptionStatus.Cancelled;
+
+        foreach (var attempt in await db.PaymentAttempts.Where(a => a.InvoiceId == invoice.Id && a.Status == AttemptStatus.Pending).ToListAsync(ct))
+        {
+            attempt.Status = AttemptStatus.Failed;
+            attempt.Error = "Інвойс скасовано абонентом";
+            attempt.CompletedAt = now;
+        }
+        foreach (var c in await db.CryptoInvoices.Where(c => c.InvoiceId == invoice.Id && c.Status == CryptoInvoiceStatus.Pending).ToListAsync(ct))
+            c.Status = CryptoInvoiceStatus.Expired;
+
+        var user = await db.Users.FirstAsync(u => u.Id == userId, ct);
+        audit.Record(Actor.Of(user), AuditActions.InvoiceCancelled, nameof(Invoice), invoice.Id, $"{invoice.Number}: {invoice.Amount} грн");
+        await notifications.NotifyAsync(user, NotificationTypes.InvoiceCancelled,
+            new Dictionary<string, object?> { ["invoice"] = invoice.Number, ["amount"] = invoice.Amount }, ct);
         await db.SaveChangesAsync(ct);
     }
 
@@ -127,6 +148,25 @@ public sealed class PaymentService(
         var invoice = await db.Invoices.Include(i => i.Subscription).ThenInclude(s => s!.Tariff)
             .FirstAsync(i => i.Id == attempt.InvoiceId, ct);
         var user = await db.Users.FirstAsync(u => u.Id == invoice.UserId, ct);
+
+        // Пізній callback за скасованим інвойсом: гроші не зараховуються, подія фіксується в аудиті.
+        if (invoice.Status == InvoiceStatus.Cancelled)
+        {
+            if (attempt.Status == AttemptStatus.Pending)
+            {
+                attempt.Status = AttemptStatus.Failed;
+                attempt.Error = "Інвойс скасовано абонентом";
+                attempt.CompletedAt = clock.Now();
+            }
+            audit.Record(Actor.System("gateway"), AuditActions.PaymentAfterCancel, nameof(Invoice), invoice.Id,
+                $"{invoice.Number}: success={result.Success}, tx {result.ProviderTxId}");
+            await db.SaveChangesAsync(ct);
+            if (result.Success)
+                await monitoring.RaiseAsync(Severity.Warning, "payments",
+                    $"Оплата за скасованим інвойсом {invoice.Number}",
+                    $"Провайдер підтвердив tx {result.ProviderTxId}, але інвойс скасовано — кошти треба повернути через провайдера.", ct);
+            return CallbackOutcome.Declined;
+        }
 
         // Ідемпотентність: повторне підтвердження тієї самої операції нічого не змінює.
         var alreadyApplied = result.ProviderTxId is not null &&

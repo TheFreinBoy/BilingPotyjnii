@@ -49,6 +49,8 @@ public static class AuditActions
     public const string InvoicePaid = "invoice.paid";
     public const string PaymentFailed = "payment.failed";
     public const string PaymentDuplicate = "payment.duplicate_ignored";
+    public const string InvoiceCancelled = "invoice.cancelled";
+    public const string PaymentAfterCancel = "payment.rejected_cancelled_invoice";
     public const string TopUp = "balance.topup";
     public const string Charge = "balance.charge";
     public const string Refund = "balance.refund";

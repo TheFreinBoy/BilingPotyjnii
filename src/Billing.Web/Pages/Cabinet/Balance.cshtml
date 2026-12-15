@@ -1,5 +1,6 @@
 @page
 @model BalanceModel
+@inject Billing.Infrastructure.Adapters.LiqPayState LiqPay
 @{
     ViewData["Title"] = T["nav.balance"];
 }
@@ -34,6 +35,7 @@
                     }
                 </select>
                 <span class="hint">@T["cabinet.balance.channelHint"]</span>
+                @if (LiqPay.Enabled) { <span class="badge badge-warning">@(LiqPay.Sandbox ? T["pay.liqpay.badgeSandbox"] : T["pay.liqpay.badge"])</span> }
             </div>
             <div class="field">
                 <label for="asset">@T["crypto.asset"]</label>
@@ -75,10 +77,16 @@
                 {
                     <tr>
                         <td class="mono">@i.Number</td>
-                        <td>@i.Description</td>
+                        <td>@PayText.Invoice(i, T)</td>
                         <td>@Fmt.DateTime(i.CreatedAt)</td>
                         <td class="num">@Fmt.Money(i.Amount)</td>
-                        <td class="right"><a class="btn btn-primary btn-sm" href="/Cabinet/Invoice?id=@i.Id">@T["cabinet.balance.pay"]</a></td>
+                        <td class="right nowrap">
+                            <a class="btn btn-primary btn-sm" href="/Cabinet/Invoice?id=@i.Id">@T["cabinet.balance.pay"]</a>
+                            <form method="post" asp-page="/Cabinet/Invoice" asp-page-handler="Cancel" asp-route-id="@i.Id" class="inline"
+                                  data-confirm="@T["pay.cancelConfirm", i.Number, Fmt.Money(i.Amount)]" data-confirm-title="@T["pay.cancelTitle"]" data-confirm-danger>
+                                <button class="btn btn-ghost btn-sm" type="submit">@T["pay.cancel"]</button>
+                            </form>
+                        </td>
                     </tr>
                 }
                 </tbody>
@@ -104,18 +112,34 @@
     </div>
 </div>
 
-<div class="card mt">
+<div class="card mt" id="history">
     <div class="card-head">
         <h2>@T["cabinet.balance.history"]</h2>
-        <form method="get" class="row">
-            <label class="sr-only" for="from">@T["cabinet.from"]</label>
-            <input id="from" type="date" name="From" value="@Model.From?.ToString("yyyy-MM-dd")" />
-            <label class="sr-only" for="to">@T["cabinet.to"]</label>
-            <input id="to" type="date" name="To" value="@Model.To?.ToString("yyyy-MM-dd")" />
-            <button class="btn btn-secondary btn-sm" type="submit">@T["action.filter"]</button>
-            <a class="btn btn-ghost btn-sm" href="/Cabinet/Balance">@T["action.reset"]</a>
-        </form>
+        <nav class="chips" aria-label="@T["pay.period.quick"]">
+            @foreach (var (key, days) in BalanceModel.Presets)
+            {
+                <a class="chip @(Model.IsPreset(days) ? "active" : "")" href="@BalanceModel.PresetHref(days)" aria-current="@(Model.IsPreset(days) ? "true" : null)">@T[key]</a>
+            }
+        </nav>
     </div>
+    <form method="get" action="/Cabinet/Balance#history" class="period-filter row mb">
+        <fieldset class="period" style="border:0;padding:0;margin:0;min-width:0">
+            <legend class="label">@T["pay.period.title"]</legend>
+            <div class="row">
+                <label for="from" class="small muted">@T["pay.period.from"]</label>
+                <input id="from" type="date" name="From" value="@Model.From?.ToString("yyyy-MM-dd")" max="@BalanceModel.Today.ToString("yyyy-MM-dd")" />
+                <span aria-hidden="true">—</span>
+                <label for="to" class="small muted">@T["pay.period.to"]</label>
+                <input id="to" type="date" name="To" value="@Model.To?.ToString("yyyy-MM-dd")" max="@BalanceModel.Today.ToString("yyyy-MM-dd")" />
+                <button class="btn btn-secondary btn-sm" type="submit">@T["pay.period.apply"]</button>
+                @if (Model.From is not null || Model.To is not null) { <a class="btn btn-ghost btn-sm" href="/Cabinet/Balance#history">@T["action.reset"]</a> }
+            </div>
+            <span class="hint">@T["pay.period.hint"]</span>
+        </fieldset>
+    </form>
+    <p class="small muted" role="status">@(Model.From is null && Model.To is null
+        ? T["pay.period.showingAll"]
+        : T["pay.period.showing", Model.From?.ToString("dd.MM.yyyy") ?? T["pay.period.beginning"], Model.To?.ToString("dd.MM.yyyy") ?? T["pay.period.today"]])</p>
     @if (Model.Transactions.Count == 0)
     {
         <div class="empty"><strong>@T["cabinet.balance.noTx"]</strong></div>
@@ -132,7 +156,7 @@
                     <tr>
                         <td class="nowrap">@Fmt.DateTime(t.CreatedAt)</td>
                         <td><span class="badge @BalanceModel.TxBadge(t)">@T.Enum(t.Type)</span></td>
-                        <td>@t.Description @if (t.Channel is not null && t.Channel != PaymentChannel.Balance) { <span class="muted small">· @T.Enum(t.Channel.Value)</span> }</td>
+                        <td>@PayText.Transaction(t, T) @if (t.Channel is not null && t.Channel != PaymentChannel.Balance) { <span class="muted small">· @T.Enum(t.Channel.Value)</span> }</td>
                         <td class="num @(sign == "+" ? "pos" : "")">@sign@Fmt.Money(t.Amount)</td>
                         <td class="num">@(t.MoneyAmount == 0 ? "—" : Fmt.Money(Math.Abs(t.MoneyAmount)))</td>
                         <td class="num">@(t.BonusAmount == 0 ? "—" : Fmt.Points(t.BonusAmount))</td>

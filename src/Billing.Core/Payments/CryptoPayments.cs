@@ -183,6 +183,10 @@ public sealed class CryptoPaymentService(
                 ?? throw new NotFoundException(ErrorCodes.InvoiceNotFound, "Крипто-рахунок не знайдено.");
         var providerTxId = $"CRYPTO-{txHash}";
 
+        // Інвойс скасовано абонентом: надходження не зараховується, подія — в аудит (той самий шлях, що й для карток).
+        if (await db.Invoices.AnyAsync(i => i.Id == c.InvoiceId && i.Status == InvoiceStatus.Cancelled, ct))
+            return await payments.HandleGatewayResultAsync(new GatewayResult(c.PaymentAttemptId, true, providerTxId, c.AmountUah, null), ct);
+
         if (c.Status == CryptoInvoiceStatus.Pending && EffectiveStatus(c) == CryptoInvoiceStatus.Expired)
         {
             c.Status = CryptoInvoiceStatus.Expired;
