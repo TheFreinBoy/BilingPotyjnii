@@ -25,6 +25,8 @@ public static class ErrorCodes
     public const string InvalidCredentials = "INVALID_CREDENTIALS";
     public const string InvalidCode = "INVALID_CODE";
     public const string InvalidEmail = "INVALID_EMAIL";
+    public const string ConfirmationRequired = "CONFIRMATION_REQUIRED";
+    public const string DeletionNotAllowed = "DELETION_NOT_ALLOWED";
     public const string InvalidAmount = "INVALID_AMOUNT";
     public const string InvalidLimit = "INVALID_LIMIT";
     public const string AccountBlocked = "ACCOUNT_BLOCKED";

@@ -12,7 +12,24 @@
 <div class="grid-2">
     <div class="card">
         <div class="card-head"><h2>@T["cabinet.profile.contacts"]</h2></div>
-        <form method="post" class="stack">
+        @if (Model.PendingEmail is not null)
+        {
+            <div class="alert alert-info small">@T["profile2.emailPending", Model.PendingEmail] <a href="/Dev/Sms" target="_blank">@T["auth.openSms"]</a></div>
+            <form method="post" asp-page="/Cabinet/Profile" asp-page-handler="ConfirmEmail" class="stack mb">
+                <input type="hidden" name="PendingEmail" value="@Model.PendingEmail" />
+                <div class="field">
+                    <label for="emailCode">@T["field.emailCode"]</label>
+                    <input id="emailCode" class="code-input" name="EmailCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required autofocus />
+                    <span class="hint">@T["profile2.emailCodeHint"]</span>
+                </div>
+                <div class="row gap">
+                    <button class="btn btn-primary" type="submit">@T["profile2.confirmEmail"]</button>
+                    <button class="btn btn-ghost btn-sm" type="submit" asp-page="/Cabinet/Profile" asp-page-handler="ResendEmail" formnovalidate>@T["auth.resendCode"]</button>
+                    <a class="btn btn-ghost btn-sm" href="/Cabinet/Profile">@T["action.cancel"]</a>
+                </div>
+            </form>
+        }
+        <form method="post" asp-page="/Cabinet/Profile" class="stack">
             <div class="field">
                 <label for="phone">@T["field.phone"]</label>
                 <input id="phone" value="@Fmt.Phone(Model.Me.Phone)" readonly aria-readonly="true" />
@@ -25,6 +42,7 @@
             <div class="field">
                 <label for="email">@T["field.email"]</label>
                 <input id="email" type="email" name="Email" value="@Model.Email" maxlength="254" />
+                <span class="hint">@T["profile2.emailHint"]</span>
             </div>
             <div class="field">
                 <label for="lang">@T["field.language"]</label>
@@ -50,7 +68,7 @@
         </div>
         <div class="card">
             <div class="card-head"><h2>@T["cabinet.profile.password"]</h2></div>
-            <form method="post" asp-page-handler="Password" class="stack">
+            <form method="post" asp-page="/Cabinet/Profile" asp-page-handler="Password" class="stack">
                 <div class="field">
                     <label for="cur">@T["cabinet.profile.currentPassword"]</label>
                     <input id="cur" type="password" name="CurrentPassword" autocomplete="current-password" required />
@@ -62,6 +80,35 @@
                 </div>
                 <button class="btn btn-secondary" type="submit">@T["cabinet.profile.changePassword"]</button>
                 <p class="small muted mb-0">@T["cabinet.profile.passwordNote"]</p>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="card mt" id="privacy">
+    <div class="card-head"><h2>@Icons.Get("shield") @T["profile2.privacy.title"]</h2></div>
+    <p class="muted">@T["profile2.privacy.intro"]</p>
+    <div class="grid-2">
+        <div class="stack">
+            <h3>@T["profile2.export.title"]</h3>
+            <p class="small muted">@T["profile2.export.text"]</p>
+            <form method="post" asp-page="/Cabinet/Profile" asp-page-handler="Export" data-no-disable>
+                <button class="btn btn-secondary" type="submit">@Icons.Get("receipt") @T["profile2.export.button"]</button>
+            </form>
+        </div>
+        <div class="stack">
+            <h3>@T["profile2.delete.title"]</h3>
+            <p class="small muted">@T["profile2.delete.text"]</p>
+            <form method="post" asp-page="/Cabinet/Profile" asp-page-handler="Delete" class="stack"
+                  data-confirm="@T["profile2.delete.confirm"]" data-confirm-title="@T["profile2.delete.title"]" data-confirm-ok="@T["profile2.delete.button"]" data-confirm-danger>
+                <div class="field">
+                    <label for="delPass">@T["cabinet.profile.currentPassword"]</label>
+                    <input id="delPass" type="password" name="DeletePassword" autocomplete="current-password" required />
+                </div>
+                <div class="field">
+                    <label for="delConfirm">@T["profile2.delete.typeLabel"]</label>
+                    <input id="delConfirm" name="DeleteConfirm" autocomplete="off" required placeholder="@T["profile2.delete.word"]" />
+                </div>
+                <button class="btn btn-danger" type="submit">@T["profile2.delete.button"]</button>
             </form>
         </div>
     </div>

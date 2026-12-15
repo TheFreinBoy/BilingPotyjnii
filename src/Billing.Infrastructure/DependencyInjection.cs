@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<SettingsService>();
         services.AddScoped<AuthService>();
         services.AddScoped<ProfileService>();
+        services.AddScoped<PrivacyService>();
         services.AddScoped<ChargingRulesService>();
         services.AddScoped<BonusService>();
         services.AddScoped<LedgerService>();

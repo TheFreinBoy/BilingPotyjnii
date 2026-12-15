@@ -23,6 +23,9 @@ namespace Billing.Tests.Support;
 /// </summary>
 public sealed class TestDb : IDisposable
 {
+    /// <summary>Мінімальна вартість bcrypt, щоб тести лишалися швидкими (у продукті — 11).</summary>
+    static TestDb() => PasswordHasher.WorkFactor = 4;
+
     private readonly SqliteConnection _connection;
 
     public BillingDbContext Db { get; }
@@ -38,6 +41,7 @@ public sealed class TestDb : IDisposable
     public SettingsService Settings { get; }
     public AuthService Auth { get; }
     public ProfileService Profiles { get; }
+    public PrivacyService Privacy { get; }
     public ChargingRulesService Rules { get; }
     public BonusService Bonuses { get; }
     public LedgerService Ledger { get; }
@@ -66,7 +70,8 @@ public sealed class TestDb : IDisposable
         Monitoring = new MonitoringService(Db, Sender.Object, Clock);
         Settings = new SettingsService(Db, Audit, Clock);
         Auth = new AuthService(Db, Notifications, Secrets, Settings, Audit, Clock);
-        Profiles = new ProfileService(Db, Audit);
+        Profiles = new ProfileService(Db, Audit, Auth);
+        Privacy = new PrivacyService(Db, Audit, Clock);
         Rules = new ChargingRulesService(Db, Audit);
         Bonuses = new BonusService(Db, Notifications, Audit, Clock);
         Ledger = new LedgerService(Db, Bonuses, Rules, Audit, Clock);

@@ -32,6 +32,9 @@ public static class AuditActions
     public const string Register = "auth.register";
     public const string PasswordReset = "auth.password_reset";
     public const string ProfileUpdated = "profile.updated";
+    public const string EmailChanged = "profile.email_changed";
+    public const string DataExported = "privacy.exported";
+    public const string AccountDeleted = "privacy.account_deleted";
     public const string TariffCreated = "tariff.created";
     public const string TariffUpdated = "tariff.updated";
     public const string TariffDeactivated = "tariff.deactivated";
