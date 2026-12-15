@@ -1,0 +1,12 @@
+bin/
+obj/
+.idea/
+.vs/
+*.user
+*.db
+*.db-shm
+*.db-wal
+TestResults/
+coverage-report/
+# Вихідні документи звітів (не публікуються в репозиторій)
+*.docx

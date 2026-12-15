@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Billing.Core/Billing.Core.csproj" />
+    <Project Path="src/Billing.Infrastructure/Billing.Infrastructure.csproj" />
+    <Project Path="src/Billing.Web/Billing.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Billing.Tests/Billing.Tests.csproj" />
+  </Folder>
+</Solution>
