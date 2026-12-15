@@ -228,7 +228,7 @@
   "enum.CatalogFilter.All": "All",
   "enum.CatalogFilter.Internet": "More internet",
   "enum.CatalogFilter.Calls": "More calls",
-  "enum.CatalogFilter.Budget": "Up to ₴150",
+  "enum.CatalogFilter.Budget": "Up to ₴200",
   "enum.ChangeMode.Immediately": "Immediately",
   "enum.ChangeMode.NextPeriod": "From next period",
   "error.INVALID_PHONE": "Phone number must be in +380XXXXXXXXX format.",

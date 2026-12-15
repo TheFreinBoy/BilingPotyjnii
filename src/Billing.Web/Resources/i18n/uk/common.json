@@ -228,7 +228,7 @@
   "enum.CatalogFilter.All": "Усі",
   "enum.CatalogFilter.Internet": "Більше інтернету",
   "enum.CatalogFilter.Calls": "Більше дзвінків",
-  "enum.CatalogFilter.Budget": "До 150 ₴",
+  "enum.CatalogFilter.Budget": "До 200 ₴",
   "enum.ChangeMode.Immediately": "Одразу",
   "enum.ChangeMode.NextPeriod": "З наступного періоду",
   "field.login": "Телефон або e-mail",
