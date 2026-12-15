@@ -24,7 +24,7 @@ public sealed class SimulatedPaymentGateway(IOptions<GatewayOptions> options) : 
 
     public Task<CheckoutSession> CreateCheckoutAsync(CheckoutRequest request, CancellationToken ct = default)
     {
-        var sig = Sign($"{request.AttemptId}|{request.Amount:0.00}", options.Value.Secret);
+        var sig = Sign(FormattableString.Invariant($"{request.AttemptId}|{request.Amount:0.00}"), options.Value.Secret);
         return Task.FromResult(new CheckoutSession($"/gateway/checkout/{request.AttemptId}?sig={sig}"));
     }
 

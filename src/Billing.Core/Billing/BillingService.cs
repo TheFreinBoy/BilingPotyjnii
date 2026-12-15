@@ -274,7 +274,7 @@ public sealed class BillingService(
             {
                 var r = await RateUsageAsync(new UsageRequest(parts[0], kind, amount, UsageSource.Import, parts.Length > 3 ? parts[3] : "CSV"), ct);
                 if (r.Allowed) applied++;
-                else { denied++; errors.Add($"Рядок {index}: {r.Code} — {r.Message}"); }
+                else denied++;
             }
             catch (BillingException e)
             {

@@ -18,7 +18,8 @@ public sealed class LedgerService(IBillingDb db, BonusService bonuses, ChargingR
     public async Task<FinancialTransaction> ChargeAsync(User user, decimal cost, string description,
         int? tariffId = null, int? tariffVersion = null, int? invoiceId = null, CancellationToken ct = default)
     {
-        Money.ValidateAmount(cost, decimal.MaxValue);
+        if (cost < 0 || decimal.Round(cost, 2) != cost)
+            throw new ValidationException(ErrorCodes.InvalidAmount, "Некоректна вартість послуги.");
         var split = await PreviewAsync(user, cost, ct);
         if (!split.Success)
             throw new BillingException(ErrorCodes.InsufficientFunds,

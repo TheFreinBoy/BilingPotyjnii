@@ -79,7 +79,7 @@
     </aside>
     <div class="main">
         <header class="topbar">
-            <form method="post" action="/Culture" class="lang-switch" aria-label="@T["layout.language"]">
+            <form method="post" asp-page="/Culture" class="lang-switch" aria-label="@T["layout.language"]">
                 <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
                 <button type="submit" name="culture" value="uk" aria-pressed="@(culture == "uk" ? "true" : "false")">УКР</button>
                 <button type="submit" name="culture" value="en" aria-pressed="@(culture == "en" ? "true" : "false")">ENG</button>
@@ -90,7 +90,7 @@
                     <strong>@User.Identity!.Name</strong>
                     <small>@T[$"role.{role}"] · @Fmt.Phone(User.Phone())</small>
                 </div>
-                <form method="post" action="/Account/Logout" class="inline">
+                <form method="post" asp-page="/Account/Logout" class="inline">
                     <button class="btn btn-secondary btn-sm" type="submit">@T["nav.logout"]</button>
                 </form>
             }

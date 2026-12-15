@@ -26,6 +26,9 @@ builder.Services.AddSingleton(sp =>
 });
 
 // ---------- Рівень представлення ----------
+// Кирилиця в HTML без перетворення на &#x...; (менший розмір сторінок).
+builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
+    o.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(System.Text.Unicode.UnicodeRanges.All));
 builder.Services.AddSingleton<Text>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<SignInHelper>();

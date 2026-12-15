@@ -168,7 +168,15 @@ public sealed class PaymentService(
 
         attempt.Status = AttemptStatus.Succeeded;
         await ApplyPaidInvoiceAsync(invoice, user, attempt.Channel, result.ProviderTxId, ct);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException) when (result.ProviderTxId is not null)
+        {
+            // Паралельний callback уже зарахував цю операцію: спрацював унікальний індекс ExternalId.
+            return CallbackOutcome.Duplicate;
+        }
         return CallbackOutcome.Applied;
     }
 
@@ -309,7 +317,7 @@ public sealed class PaymentService(
         else if (tx.Type == TransactionType.TopUp && user.Balance < tx.Amount)
             (code, reason) = (ErrorCodes.RefundBlockedBalanceUsed,
                 $"На балансі {Money.Format(user.Balance)} — менше за суму повернення {Money.Format(tx.Amount)}.");
-        return new RefundPreview(tx, linked, toCancel, code is null, code, reason);
+        return new RefundPreview(tx, linked, code is null ? toCancel : 0, code is null, code, reason);
     }
 
     /// <summary>

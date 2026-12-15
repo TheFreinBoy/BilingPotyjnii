@@ -28,7 +28,7 @@
         <div class="auth-card">
             <div class="auth-top">
                 <span class="muted small"><a href="/Dev/Sms">@T["nav.sms"]</a></span>
-                <form method="post" action="/Culture" class="lang-switch">
+                <form method="post" asp-page="/Culture" class="lang-switch">
                     <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
                     <button type="submit" name="culture" value="uk" aria-pressed="@(culture == "uk" ? "true" : "false")">УКР</button>
                     <button type="submit" name="culture" value="en" aria-pressed="@(culture == "en" ? "true" : "false")">ENG</button>
