@@ -1,5 +1,5 @@
 {
-  "app.name": "Billing Mobile",
+  "app.name": "Billing Potuzhnyi",
   "app.tagline": "billing · loyalty · support",
   "layout.skip": "Skip to content",
   "layout.navigation": "Main menu",
@@ -125,7 +125,7 @@
   "dev.sms.emptyHint": "Request a sign-in code or make a top-up.",
   "gateway.title": "Payment · PAY Sandbox",
   "gateway.sandbox": "test mode",
-  "gateway.merchant": "Payment to “Billing Mobile”",
+  "gateway.merchant": "Payment to “Billing Potuzhnyi”",
   "gateway.invalid": "The payment link is invalid.",
   "gateway.card": "Card number",
   "gateway.expiry": "Expiry (MM/YY)",

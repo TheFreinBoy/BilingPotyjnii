@@ -75,7 +75,7 @@ builder.Services.AddSwaggerGen(o =>
 {
     o.SwaggerDoc("v1", new OpenApiInfo
     {
-        Title = "Billing API",
+        Title = "Білінг Потужний API",
         Version = "v1",
         Description = "REST/JSON API білінгової системи мобільного оператора: залишки, інвойси, тарифікація трафіку, платежі, повернення коштів.",
     });
@@ -125,7 +125,7 @@ app.UseSwagger(o => o.RouteTemplate = "swagger/{documentName}/swagger.json");
 app.UseSwaggerUI(o =>
 {
     o.SwaggerEndpoint("/swagger/v1/swagger.json", "Billing API v1");
-    o.DocumentTitle = "Billing API";
+    o.DocumentTitle = "Білінг Потужний API";
 });
 
 app.MapRazorPages();

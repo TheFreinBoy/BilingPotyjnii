@@ -1,5 +1,5 @@
 {
-  "app.name": "Білінг Мобайл",
+  "app.name": "Білінг Потужний",
   "app.tagline": "білінг · бонуси · підтримка",
   "layout.skip": "Перейти до вмісту",
   "layout.navigation": "Головне меню",
@@ -125,7 +125,7 @@
   "dev.sms.emptyHint": "Запитайте код входу або виконайте поповнення.",
   "gateway.title": "Оплата · PAY Sandbox",
   "gateway.sandbox": "тестовий режим",
-  "gateway.merchant": "Оплата на користь «Білінг Мобайл»",
+  "gateway.merchant": "Оплата на користь «Білінг Потужний»",
   "gateway.invalid": "Посилання на оплату недійсне.",
   "gateway.card": "Номер картки",
   "gateway.expiry": "Строк дії (ММ/РР)",
