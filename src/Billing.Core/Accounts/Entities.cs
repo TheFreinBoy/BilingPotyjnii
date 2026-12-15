@@ -25,12 +25,13 @@ public class User
     public DateTime? LastLoginAt { get; set; }
 }
 
-public enum OtpPurpose { Register = 0, Login = 1, ResetPassword = 2, StaffMfa = 3 }
+public enum OtpPurpose { Register = 0, Login = 1, ResetPassword = 2, StaffMfa = 3, RegisterEmail = 4, LoginEmail = 5 }
 
 /// <summary>Одноразовий SMS-код. Зберігається лише хеш коду.</summary>
 public class OtpCode
 {
     public int Id { get; set; }
+    /// <summary>Адресат коду: номер телефону (SMS) або e-mail (для RegisterEmail/LoginEmail).</summary>
     public string Phone { get; set; } = "";
     public OtpPurpose Purpose { get; set; }
     public string CodeHash { get; set; } = "";

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Billing.Core.Administration;
 using Billing.Core.Common;
 
@@ -18,6 +19,8 @@ public sealed class ProfileService(IBillingDb db, IAuditLog audit)
         if (name.Length is < 2 or > 100)
             throw new ValidationException("INVALID_NAME", "Вкажіть ім'я (2–100 символів).");
         var normalizedEmail = EmailAddress.Normalize(email);
+        if (normalizedEmail is not null && await db.Users.AnyAsync(u => u.Email == normalizedEmail && u.Id != userId, ct))
+            throw new BillingException(ErrorCodes.EmailTaken, "Цей e-mail уже використовується іншим обліковим записом.");
         if (!SupportedLanguages.Contains(language))
             throw new ValidationException("INVALID_LANGUAGE", "Непідтримувана мова.");
 

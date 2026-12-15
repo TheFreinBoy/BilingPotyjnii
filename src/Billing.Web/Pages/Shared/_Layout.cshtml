@@ -19,66 +19,68 @@
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset=".55" stop-color="#c026d3"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs></svg>
 <a class="skip-link" href="#main">@T["layout.skip"]</a>
 <div class="app">
     <aside class="sidebar" aria-label="@T["layout.navigation"]">
         <a class="brand" href="/">
-            <span class="brand-mark" aria-hidden="true">B</span>
+            <span class="brand-mark" aria-hidden="true">@Icons.Get("bolt")</span>
             <span>@T["app.name"]<small>@T["app.tagline"]</small></span>
         </a>
         <nav class="nav">
             @if (role == UserRole.Subscriber)
             {
                 <div class="nav-title">@T["nav.section.cabinet"]</div>
-                <a class="@Active("/Cabinet", true)" href="/Cabinet">@T["nav.home"]</a>
-                <a class="@Active("/Cabinet/Balance")" href="/Cabinet/Balance">@T["nav.balance"]</a>
-                <a class="@Active("/Cabinet/Tariffs")" href="/Cabinet/Tariffs">@T["nav.tariffs"]</a>
-                <a class="@Active("/Cabinet/MyTariffs")" href="/Cabinet/MyTariffs">@T["nav.mytariffs"]</a>
-                <a class="@Active("/Cabinet/Bonuses")" href="/Cabinet/Bonuses">@T["nav.bonuses"]</a>
-                <a class="@Active("/Cabinet/Usage")" href="/Cabinet/Usage">@T["nav.usage"]</a>
-                <a class="@Active("/Cabinet/Recommendations")" href="/Cabinet/Recommendations">@T["nav.recommendations"]</a>
+                <a class="@Active("/Cabinet", true)" href="/Cabinet">@Icons.Get("home") <span>@T["nav.home"]</span></a>
+                <a class="@Active("/Cabinet/Balance")" href="/Cabinet/Balance">@Icons.Get("wallet") <span>@T["nav.balance"]</span></a>
+                <a class="@Active("/Cabinet/Tariffs")" href="/Cabinet/Tariffs">@Icons.Get("layers") <span>@T["nav.tariffs"]</span></a>
+                <a class="@Active("/Cabinet/MyTariffs")" href="/Cabinet/MyTariffs">@Icons.Get("sim") <span>@T["nav.mytariffs"]</span></a>
+                <a class="@Active("/Cabinet/Bonuses")" href="/Cabinet/Bonuses">@Icons.Get("gift") <span>@T["nav.bonuses"]</span></a>
+                <a class="@Active("/Cabinet/Usage")" href="/Cabinet/Usage">@Icons.Get("activity") <span>@T["nav.usage"]</span></a>
+                <a class="@Active("/Cabinet/Recommendations")" href="/Cabinet/Recommendations">@Icons.Get("sparkles") <span>@T["nav.recommendations"]</span></a>
                 <div class="nav-title">@T["nav.section.account"]</div>
-                <a class="@Active("/Cabinet/Notifications")" href="/Cabinet/Notifications">@T["nav.notifications"] @if (unread > 0) { <span class="count" aria-label="@T["layout.unread", unread]">@unread</span> }</a>
-                <a class="@Active("/Cabinet/Tickets")" href="/Cabinet/Tickets">@T["nav.tickets"]</a>
-                <a class="@Active("/Cabinet/Profile")" href="/Cabinet/Profile">@T["nav.profile"]</a>
+                <a class="@Active("/Cabinet/Notifications")" href="/Cabinet/Notifications">@Icons.Get("bell") <span>@T["nav.notifications"]</span> @if (unread > 0) { <span class="count" aria-label="@T["layout.unread", unread]">@unread</span> }</a>
+                <a class="@Active("/Cabinet/Tickets")" href="/Cabinet/Tickets">@Icons.Get("chat") <span>@T["nav.tickets"]</span></a>
+                <a class="@Active("/Cabinet/Profile")" href="/Cabinet/Profile">@Icons.Get("user") <span>@T["nav.profile"]</span></a>
             }
             else if (role == UserRole.Admin)
             {
                 <div class="nav-title">@T["nav.section.admin"]</div>
-                <a class="@Active("/Admin", true)" href="/Admin">@T["nav.dashboard"]</a>
-                <a class="@Active("/Admin/Tariffs")" href="/Admin/Tariffs">@T["nav.admin.tariffs"]</a>
-                <a class="@Active("/Admin/Rules")" href="/Admin/Rules">@T["nav.admin.rules"]</a>
-                <a class="@Active("/Admin/Promotions")" href="/Admin/Promotions">@T["nav.admin.promotions"]</a>
-                <a class="@Active("/Admin/Transactions")" href="/Admin/Transactions">@T["nav.admin.transactions"]</a>
-                <a class="@Active("/Admin/Subscribers")" href="/Admin/Subscribers">@T["nav.admin.subscribers"]</a>
-                <a class="@Active("/Admin/Network")" href="/Admin/Network">@T["nav.admin.network"]</a>
+                <a class="@Active("/Admin", true)" href="/Admin">@Icons.Get("dashboard") <span>@T["nav.dashboard"]</span></a>
+                <a class="@Active("/Admin/Tariffs")" href="/Admin/Tariffs">@Icons.Get("layers") <span>@T["nav.admin.tariffs"]</span></a>
+                <a class="@Active("/Admin/Rules")" href="/Admin/Rules">@Icons.Get("sliders") <span>@T["nav.admin.rules"]</span></a>
+                <a class="@Active("/Admin/Promotions")" href="/Admin/Promotions">@Icons.Get("tag") <span>@T["nav.admin.promotions"]</span></a>
+                <a class="@Active("/Admin/Transactions")" href="/Admin/Transactions">@Icons.Get("receipt") <span>@T["nav.admin.transactions"]</span></a>
+                <a class="@Active("/Admin/Subscribers")" href="/Admin/Subscribers">@Icons.Get("users") <span>@T["nav.admin.subscribers"]</span></a>
+                <a class="@Active("/Admin/Network")" href="/Admin/Network">@Icons.Get("antenna") <span>@T["nav.admin.network"]</span></a>
                 <div class="nav-title">@T["nav.section.analytics"]</div>
-                <a class="@Active("/Admin/Reports")" href="/Admin/Reports">@T["nav.admin.reports"]</a>
-                <a class="@Active("/Admin/Audit")" href="/Admin/Audit">@T["nav.admin.audit"]</a>
-                <a class="@Active("/Admin/Monitoring")" href="/Admin/Monitoring">@T["nav.admin.monitoring"] @if (unread > 0) { <span class="count">@unread</span> }</a>
+                <a class="@Active("/Admin/Reports")" href="/Admin/Reports">@Icons.Get("chart") <span>@T["nav.admin.reports"]</span></a>
+                <a class="@Active("/Admin/Audit")" href="/Admin/Audit">@Icons.Get("shield") <span>@T["nav.admin.audit"]</span></a>
+                <a class="@Active("/Admin/Monitoring")" href="/Admin/Monitoring">@Icons.Get("pulse") <span>@T["nav.admin.monitoring"]</span> @if (unread > 0) { <span class="count">@unread</span> }</a>
                 <div class="nav-title">@T["nav.section.support"]</div>
-                <a class="@Active("/Support", true)" href="/Support">@T["nav.support.search"]</a>
-                <a class="@Active("/Support/Tickets")" href="/Support/Tickets">@T["nav.support.tickets"]</a>
+                <a class="@Active("/Support", true)" href="/Support">@Icons.Get("search") <span>@T["nav.support.search"]</span></a>
+                <a class="@Active("/Support/Tickets")" href="/Support/Tickets">@Icons.Get("inbox") <span>@T["nav.support.tickets"]</span></a>
             }
             else if (role == UserRole.Support)
             {
                 <div class="nav-title">@T["nav.section.support"]</div>
-                <a class="@Active("/Support", true)" href="/Support">@T["nav.support.search"]</a>
-                <a class="@Active("/Support/Tickets")" href="/Support/Tickets">@T["nav.support.tickets"]</a>
+                <a class="@Active("/Support", true)" href="/Support">@Icons.Get("search") <span>@T["nav.support.search"]</span></a>
+                <a class="@Active("/Support/Tickets")" href="/Support/Tickets">@Icons.Get("inbox") <span>@T["nav.support.tickets"]</span></a>
             }
             else
             {
-                <a class="@Active("/Account/Login")" href="/Account/Login">@T["nav.login"]</a>
-                <a class="@Active("/Account/Register")" href="/Account/Register">@T["nav.register"]</a>
+                <a class="@Active("/Account/Login")" href="/Account/Login">@Icons.Get("user") <span>@T["nav.login"]</span></a>
+                <a class="@Active("/Account/Register")" href="/Account/Register">@Icons.Get("plus") <span>@T["nav.register"]</span></a>
             }
         </nav>
         <div class="sidebar-foot">
-            <a href="/swagger">@T["nav.api"]</a>
-            <a href="/Dev/Sms">@T["nav.sms"]</a>
+            <a href="/swagger">@Icons.Get("code") @T["nav.api"]</a>
+            <a href="/Dev/Sms">@Icons.Get("message") @T["nav.sms"]</a>
         </div>
     </aside>
     <div class="main">
         <header class="topbar">
+            <button type="button" class="icon-btn nav-toggle" data-nav-toggle aria-label="@T["layout.navigation"]">@Icons.Get("menu")</button>
             <form method="post" asp-page="/Culture" class="lang-switch" aria-label="@T["layout.language"]">
                 <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
                 <button type="submit" name="culture" value="uk" aria-pressed="@(culture == "uk" ? "true" : "false")">УКР</button>
@@ -86,12 +88,17 @@
             </form>
             @if (role is not null)
             {
+                var bellHref = role == UserRole.Admin ? "/Admin/Monitoring" : role == UserRole.Subscriber ? "/Cabinet/Notifications" : "/Support/Tickets";
+                <a class="icon-btn" href="@bellHref" aria-label="@T["nav.notifications"]">@Icons.Get("bell")@if (unread > 0) { <span class="dot-badge"></span> }</a>
                 <div class="who">
-                    <strong>@User.Identity!.Name</strong>
-                    <small>@T[$"role.{role}"] · @Fmt.Phone(User.Phone())</small>
+                    <span class="avatar" aria-hidden="true">@((User.Identity!.Name ?? "?").Trim().FirstOrDefault())</span>
+                    <div>
+                        <strong>@User.Identity!.Name</strong>
+                        <small>@T[$"role.{role}"] · @Fmt.Phone(User.Phone())</small>
+                    </div>
                 </div>
                 <form method="post" asp-page="/Account/Logout" class="inline">
-                    <button class="btn btn-secondary btn-sm" type="submit">@T["nav.logout"]</button>
+                    <button class="icon-btn" type="submit" title="@T["nav.logout"]" aria-label="@T["nav.logout"]">@Icons.Get("logout")</button>
                 </form>
             }
         </header>

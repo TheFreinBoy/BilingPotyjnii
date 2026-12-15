@@ -6,25 +6,42 @@
 }
 <div class="card">
     <h1>@T["auth.register.title"]</h1>
-    <p class="muted">@T["auth.register.subtitle"]</p>
+    <p class="muted">@(Model.ByEmail ? T["auth.register.subtitleEmail"] : T["auth.register.subtitle"])</p>
     @if (!Model.CodeSent)
     {
-        <form method="post" asp-page-handler="RequestCode" class="stack">
+        <div class="tabs" role="tablist">
+            <a role="tab" class="@(Model.ByEmail ? "" : "active")" href="?via=phone">@Icons.Get("phone") @T["auth.via.phone"]</a>
+            <a role="tab" class="@(Model.ByEmail ? "active" : "")" href="?via=email">@Icons.Get("message") @T["auth.via.email"]</a>
+        </div>
+        <form method="post" asp-page="/Account/Register" asp-page-handler="RequestCode" asp-route-via="@Model.Via" class="stack">
+            @if (Model.ByEmail)
+            {
+                <div class="field">
+                    <label for="email">@T["field.email"]</label>
+                    <input id="email" type="email" name="Email" value="@Model.Email" placeholder="name@example.com" autocomplete="email" required autofocus maxlength="254" />
+                    <span class="hint">@T["auth.emailHint"]</span>
+                </div>
+            }
             <div class="field">
                 <label for="phone">@T["field.phone"]</label>
-                <input id="phone" type="tel" name="Phone" value="@Model.Phone" placeholder="+380 67 111 22 33" autocomplete="tel" required autofocus />
-                <span class="hint">@T["auth.phoneHint"]</span>
+                <input id="phone" type="tel" name="Phone" value="@Model.Phone" placeholder="+380 67 111 22 33" autocomplete="tel" required autofocus="@(!Model.ByEmail)" />
+                <span class="hint">@(Model.ByEmail ? T["auth.phoneRequiredHint"] : T["auth.phoneHint"])</span>
             </div>
-            <button class="btn btn-primary btn-block" type="submit">@T["auth.sendCode"]</button>
+            <button class="btn btn-primary btn-block" type="submit">@T["auth.sendCode"] @Icons.Get("arrow")</button>
         </form>
     }
     else
     {
-        <form method="post" class="stack">
+        <form method="post" asp-page="/Account/Register" asp-page-handler="Complete" asp-route-via="@Model.Via" class="stack">
             <input type="hidden" name="Phone" value="@Model.Phone" />
-            <div class="alert alert-info small">@T["auth.codeSent", Model.Phone ?? ""] <a href="/Dev/Sms" target="_blank">@T["auth.openSms"]</a></div>
+            <input type="hidden" name="Email" value="@Model.Email" />
+            <div class="alert alert-info small">@T["auth.codeSent", (Model.ByEmail ? Model.Email : Model.Phone) ?? ""] <a href="/Dev/Sms" target="_blank">@T["auth.openSms"]</a></div>
+            @if (Model.ByEmail)
+            {
+                <dl class="kv small"><dt>@T["field.email"]</dt><dd>@Model.Email</dd><dt>@T["field.phone"]</dt><dd>@Fmt.Phone(Model.Phone ?? "")</dd></dl>
+            }
             <div class="field">
-                <label for="code">@T["field.code"]</label>
+                <label for="code">@(Model.ByEmail ? T["field.emailCode"] : T["field.code"])</label>
                 <input id="code" class="code-input" name="Code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required autofocus />
             </div>
             <div class="field">
@@ -42,6 +59,7 @@
                 <span class="hint">@T["auth.passwordHint"]</span>
             </div>
             <button class="btn btn-primary btn-block" type="submit">@T["auth.register.submit"]</button>
+            <button class="btn btn-ghost btn-sm" type="submit" asp-page="/Account/Register" asp-page-handler="RequestCode" asp-route-via="@Model.Via" formnovalidate>@T["auth.resendCode"]</button>
         </form>
     }
     <hr class="divider" />

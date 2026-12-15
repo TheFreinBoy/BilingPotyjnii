@@ -19,6 +19,9 @@ public class IndexModel(BillingService billing) : AppPage
         SmsTotal = O.Packages.Where(p => p.Kind == PackageKind.Sms).Sum(p => p.Total);
     }
 
+    public static string RingClass(int remaining, int total) =>
+        total <= 0 || remaining <= 0 ? "ring danger" : remaining * 100 / total < 20 ? "ring warn" : "ring";
+
     public static string MeterClass(int remaining, int total) =>
         total <= 0 || remaining <= 0 ? "meter danger" : remaining * 100 / total < 20 ? "meter warn" : "meter";
 }

@@ -3,16 +3,21 @@
 @{
     ViewData["Title"] = T["cabinet.home.title"];
     var o = Model.O;
+    var rings = new[]
+    {
+        (Icon: "wifi", Label: T["enum.PackageKind.Data"], Value: Fmt.Data(o.Remaining.DataMb), Rem: o.Remaining.DataMb, Total: Model.DataTotal, Of: Fmt.Data(Model.DataTotal)),
+        (Icon: "phone", Label: T["enum.PackageKind.Voice"], Value: $"{o.Remaining.Minutes}", Rem: o.Remaining.Minutes, Total: Model.MinutesTotal, Of: $"{Model.MinutesTotal} {T["cabinet.unit.min"]}"),
+        (Icon: "message", Label: T["enum.PackageKind.Sms"], Value: $"{o.Remaining.Sms}", Rem: o.Remaining.Sms, Total: Model.SmsTotal, Of: $"{Model.SmsTotal} SMS"),
+    };
 }
 <div class="page-head">
     <div>
         <h1>@T["cabinet.home.hello", o.User.Name]</h1>
-        <p class="subtitle">@Fmt.Phone(o.User.Phone) · @T.Enum(o.User.Category)</p>
+        <p class="subtitle">@Fmt.Phone(o.User.Phone) · <span class="badge badge-primary">@T.Enum(o.User.Category)</span></p>
     </div>
     <div class="actions">
-        <a class="btn btn-primary" href="/Cabinet/Balance#topup">@T["cabinet.action.topup"]</a>
-        <a class="btn btn-secondary" href="/Cabinet/Tariffs">@T["cabinet.action.changeTariff"]</a>
-        <a class="btn btn-secondary" href="/Cabinet/Balance#addons">@T["cabinet.action.addon"]</a>
+        <a class="btn btn-primary" href="/Cabinet/Balance#topup">@Icons.Get("plus") @T["cabinet.action.topup"]</a>
+        <a class="btn btn-secondary" href="/Cabinet/Tariffs">@Icons.Get("swap") @T["cabinet.action.changeTariff"]</a>
     </div>
 </div>
 
@@ -29,23 +34,24 @@
     <div class="alert @(o.Limit.Status == LimitStatus.Exceeded ? "alert-error" : "alert-warning")">@T.Enum(o.Limit.Status): @T["cabinet.home.limitUsed", o.Limit.Percent, Fmt.Data(o.Limit.UsedMb), Fmt.Data(o.Limit.LimitMb)]</div>
 }
 
-<div class="grid-3">
-    <div class="card highlight">
-        <div class="stat-label">@T["cabinet.home.balance"]</div>
-        <div class="stat-value">@Fmt.Money(o.User.Balance)</div>
-        <div class="stat-hint">@T["cabinet.home.bonus"]: <strong>@Fmt.Points(o.BonusBalance)</strong></div>
+<div class="grid-3" data-stagger>
+    <div class="card highlight" data-tilt>
+        <div class="row"><div class="stat-label">@T["cabinet.home.balance"]</div><span class="spacer"></span>@Icons.Get("bolt")</div>
+        <div class="stat-value" data-count>@Fmt.Money(o.User.Balance)</div>
+        <div class="stat-hint">@Icons.Get("star") @T["cabinet.home.bonus"]: <strong data-count>@Fmt.Points(o.BonusBalance)</strong></div>
         <div class="row mt">
-            <a class="btn btn-secondary btn-sm" href="/Cabinet/Balance#topup">@T["cabinet.action.topup"]</a>
+            <a class="btn btn-light btn-sm" href="/Cabinet/Balance#topup">@Icons.Get("plus") @T["cabinet.action.topup"]</a>
             <a class="btn btn-secondary btn-sm" href="/Cabinet/Bonuses">@T["nav.bonuses"]</a>
         </div>
     </div>
     <div class="card">
+        <span class="stat-icon">@Icons.Get("sim")</span>
         <div class="stat-label">@T["cabinet.home.tariff"]</div>
         @if (o.Active is null)
         {
             <div class="stat-value sm">@T["cabinet.home.noTariff"]</div>
             <p class="muted">@T["cabinet.home.noTariffHint"]</p>
-            <a class="btn btn-primary btn-sm" href="/Cabinet/Tariffs">@T["cabinet.home.chooseTariff"]</a>
+            <a class="btn btn-primary btn-sm" href="/Cabinet/Tariffs">@T["cabinet.home.chooseTariff"] @Icons.Get("arrow")</a>
         }
         else
         {
@@ -55,14 +61,15 @@
                 <dt>@T["cabinet.home.nextCharge"]</dt>
                 <dd>@(o.Active.AutoRenew ? $"{Fmt.Date(o.Active.EndAt)} · {Fmt.Money(o.Active.Tariff?.MonthlyPrice ?? o.Active.Price)}" : T["cabinet.home.autoRenewOff"])</dd>
             </dl>
-            <a class="btn btn-ghost btn-sm mt" href="/Cabinet/MyTariffs">@T["nav.mytariffs"] →</a>
+            <a class="btn btn-ghost btn-sm mt" href="/Cabinet/MyTariffs">@T["nav.mytariffs"] @Icons.Get("arrow")</a>
         }
     </div>
     <div class="card">
+        <span class="stat-icon">@Icons.Get("activity")</span>
         <div class="stat-label">@T["cabinet.home.limit"]</div>
         @if (o.Limit.Enabled)
         {
-            <div class="stat-value sm">@o.Limit.Percent%</div>
+            <div class="stat-value sm" data-count>@o.Limit.Percent%</div>
             <div class="@(o.Limit.Status == LimitStatus.Exceeded ? "meter danger" : o.Limit.Status == LimitStatus.Warning ? "meter warn" : "meter")"><span style="width:@Math.Min(100, o.Limit.Percent)%"></span></div>
             <div class="stat-hint">@Fmt.Data(o.Limit.UsedMb) / @Fmt.Data(o.Limit.LimitMb) · @T.Enum(o.Limit.Status)</div>
         }
@@ -71,33 +78,37 @@
             <div class="stat-value sm">@T["cabinet.home.noLimit"]</div>
             <div class="stat-hint">@T["cabinet.home.usedThisMonth", Fmt.Data(o.Limit.UsedMb)]</div>
         }
-        <a class="btn btn-ghost btn-sm mt" href="/Cabinet/Usage">@T["cabinet.home.manageLimit"] →</a>
+        <a class="btn btn-ghost btn-sm mt" href="/Cabinet/Usage">@T["cabinet.home.manageLimit"] @Icons.Get("arrow")</a>
     </div>
 </div>
 
 <div class="card mt">
-    <div class="card-head"><h2>@T["cabinet.home.remaining"]</h2><a class="btn btn-ghost btn-sm" href="/Cabinet/Usage">@T["nav.usage"] →</a></div>
-    <div class="grid-3">
-        <div class="resource">
-            <div class="row"><span class="muted">@T["enum.PackageKind.Data"]</span><strong>@Fmt.Data(o.Remaining.DataMb)</strong></div>
-            <div class="@IndexModel.MeterClass(o.Remaining.DataMb, Model.DataTotal)"><span style="width:@Fmt.Percent(o.Remaining.DataMb, Model.DataTotal)%"></span></div>
-            <span class="small muted">@T["cabinet.home.of", Fmt.Data(Model.DataTotal)]</span>
-        </div>
-        <div class="resource">
-            <div class="row"><span class="muted">@T["enum.PackageKind.Voice"]</span><strong>@o.Remaining.Minutes @T["cabinet.unit.min"]</strong></div>
-            <div class="@IndexModel.MeterClass(o.Remaining.Minutes, Model.MinutesTotal)"><span style="width:@Fmt.Percent(o.Remaining.Minutes, Model.MinutesTotal)%"></span></div>
-            <span class="small muted">@T["cabinet.home.of", $"{Model.MinutesTotal} {T["cabinet.unit.min"]}"]</span>
-        </div>
-        <div class="resource">
-            <div class="row"><span class="muted">@T["enum.PackageKind.Sms"]</span><strong>@o.Remaining.Sms</strong></div>
-            <div class="@IndexModel.MeterClass(o.Remaining.Sms, Model.SmsTotal)"><span style="width:@Fmt.Percent(o.Remaining.Sms, Model.SmsTotal)%"></span></div>
-            <span class="small muted">@T["cabinet.home.of", Model.SmsTotal]</span>
-        </div>
+    <div class="card-head"><h2>@T["cabinet.home.remaining"]</h2><a class="btn btn-ghost btn-sm" href="/Cabinet/Usage">@T["nav.usage"] @Icons.Get("arrow")</a></div>
+    <div class="rings">
+        @foreach (var r in rings)
+        {
+            <div class="@IndexModel.RingClass(r.Rem, r.Total)">
+                <div class="ring-wrap">
+                    <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="42" /><circle class="val" cx="50" cy="50" r="42" style="--p:@Fmt.Percent(r.Rem, r.Total)" /></svg>
+                    <div class="ring-center"><strong>@r.Value</strong><small>@(r.Total > 0 ? T["cabinet.home.left"] : T["cabinet.home.unlimitedNone"])</small></div>
+                </div>
+                <div class="ring-label">@Icons.Get(r.Icon) @r.Label</div>
+                <span class="small muted">@T["cabinet.home.of", r.Of]</span>
+            </div>
+        }
     </div>
 </div>
 
-<div class="grid-3 mt">
-    <a class="card" href="/Cabinet/Recommendations"><h3>@T["nav.recommendations"]</h3><p class="muted mb-0">@T["cabinet.home.tile.reco"]</p></a>
-    <a class="card" href="/Cabinet/Notifications"><h3>@T["nav.notifications"] @if (o.UnreadNotifications > 0) { <span class="badge badge-danger">@o.UnreadNotifications</span> }</h3><p class="muted mb-0">@T["cabinet.home.tile.notif"]</p></a>
-    <a class="card" href="/Cabinet/Tickets"><h3>@T["nav.tickets"]</h3><p class="muted mb-0">@T["cabinet.home.tile.tickets"]</p></a>
+<h2 class="mt-2">@T["cabinet.home.quick"]</h2>
+<div class="quick" data-stagger>
+    <a href="/Cabinet/Balance#topup"><span class="q-ico">@Icons.Get("card")</span>@T["cabinet.action.topup"]<small>@T["cabinet.home.quick.topup"]</small></a>
+    <a href="/Cabinet/Tariffs"><span class="q-ico">@Icons.Get("layers")</span>@T["cabinet.action.changeTariff"]<small>@T["cabinet.home.quick.tariff"]</small></a>
+    <a href="/Cabinet/Balance#addons"><span class="q-ico">@Icons.Get("plus")</span>@T["cabinet.action.addon"]<small>@T["cabinet.home.quick.addon"]</small></a>
+    <a href="/Cabinet/Bonuses"><span class="q-ico">@Icons.Get("gift")</span>@T["cabinet.home.quick.exchange"]<small>@T["cabinet.home.quick.bonus"]</small></a>
+</div>
+
+<div class="grid-3 mt" data-stagger>
+    <a class="card" href="/Cabinet/Recommendations"><span class="stat-icon">@Icons.Get("sparkles")</span><h3>@T["nav.recommendations"]</h3><p class="muted mb-0">@T["cabinet.home.tile.reco"]</p></a>
+    <a class="card" href="/Cabinet/Notifications"><span class="stat-icon">@Icons.Get("bell")</span><h3>@T["nav.notifications"] @if (o.UnreadNotifications > 0) { <span class="badge badge-danger">@o.UnreadNotifications</span> }</h3><p class="muted mb-0">@T["cabinet.home.tile.notif"]</p></a>
+    <a class="card" href="/Cabinet/Tickets"><span class="stat-icon">@Icons.Get("chat")</span><h3>@T["nav.tickets"]</h3><p class="muted mb-0">@T["cabinet.home.tile.tickets"]</p></a>
 </div>

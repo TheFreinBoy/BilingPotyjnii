@@ -48,7 +48,7 @@
   document.querySelectorAll("[data-autosubmit]").forEach(el => el.addEventListener("change", () => el.form.requestSubmit()));
 
   // ---------- Автозакриття flash-повідомлень ----------
-  document.querySelectorAll("[data-autohide]").forEach(el => setTimeout(() => el.remove(), 8000));
+  document.querySelectorAll("[data-autohide]").forEach(el => setTimeout(() => { el.classList.add("hide"); setTimeout(() => el.remove(), 450); }, 8000));
 
   // ---------- Пошук абонента без перезавантаження (NFR-U-4) ----------
   const search = document.querySelector("[data-support-search]");
@@ -143,4 +143,97 @@
 
   // ---------- Друк картки абонента ----------
   document.querySelectorAll("[data-print]").forEach(b => b.addEventListener("click", () => window.print()));
+// ================= Анімації та мікровзаємодії =================
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fine = window.matchMedia("(pointer: fine)").matches;
+
+  // Мобільне меню
+  document.querySelectorAll("[data-nav-toggle]").forEach(b => b.addEventListener("click", () => document.body.classList.toggle("nav-open")));
+  document.addEventListener("click", e => {
+    if (document.body.classList.contains("nav-open") && !e.target.closest(".sidebar, [data-nav-toggle]")) document.body.classList.remove("nav-open");
+  });
+
+  // Порядкові індекси для каскадної появи
+  document.querySelectorAll("[data-stagger]").forEach(g => Array.from(g.children).forEach((c, i) => c.style.setProperty("--i", i)));
+  document.querySelectorAll(".bars").forEach(g => Array.from(g.children).forEach((c, i) => c.style.setProperty("--i", i)));
+  document.querySelectorAll(".table tbody").forEach(tb => Array.from(tb.rows).slice(0, 20).forEach((r, i) => r.style.animationDelay = (i * 30) + "ms"));
+
+  // Хвиля від натискання на кнопку
+  document.addEventListener("pointerdown", e => {
+    const btn = e.target.closest(".btn");
+    if (!btn || reduce) return;
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const r = document.createElement("span");
+    r.className = "ripple";
+    r.style.width = r.style.height = size + "px";
+    r.style.left = (e.clientX - rect.left - size / 2) + "px";
+    r.style.top = (e.clientY - rect.top - size / 2) + "px";
+    btn.appendChild(r);
+    setTimeout(() => r.remove(), 700);
+  });
+
+  if (!reduce && fine) {
+    // Світлова пляма, що слідує за курсором по картці
+    document.addEventListener("pointermove", e => {
+      const card = e.target.closest && e.target.closest(".card");
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+      card.style.setProperty("--my", (e.clientY - r.top) + "px");
+    }, { passive: true });
+
+    // Легкий 3D-нахил
+    document.querySelectorAll("[data-tilt]").forEach(el => {
+      el.style.transition = "transform .25s cubic-bezier(.22,1,.36,1)";
+      el.addEventListener("pointermove", e => {
+        const r = el.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+        el.style.transform = "perspective(900px) rotateX(" + (-y * 7) + "deg) rotateY(" + (x * 9) + "deg) translateY(-3px)";
+      });
+      el.addEventListener("pointerleave", () => el.style.transform = "");
+    });
+  }
+
+  // Плавний підрахунок чисел (баланс, бали, ціни, показники)
+  const numRe = /-?\d[\d\s\u00a0\u202f]*(?:[.,]\d+)?/;
+  function countUp(el) {
+    if (el.dataset.counted) return;
+    el.dataset.counted = "1";
+    const node = Array.from(el.childNodes).find(n => n.nodeType === 3 && numRe.test(n.textContent));
+    if (!node) return;
+    const text = node.textContent, m = text.match(numRe);
+    const raw = m[0].trim();
+    const decSep = /[.,]\d+$/.test(raw) ? raw.match(/([.,])\d+$/)[1] : null;
+    const decimals = decSep ? raw.length - raw.lastIndexOf(decSep) - 1 : 0;
+    const groupSep = (raw.match(/[\s\u00a0\u202f]/) || [""])[0];
+    const intPart = decSep ? raw.slice(0, raw.lastIndexOf(decSep)) : raw;
+    const target = parseFloat(intPart.replace(/[^\d-]/g, "") + (decSep ? "." + raw.slice(raw.lastIndexOf(decSep) + 1) : ""));
+    if (!isFinite(target) || Math.abs(target) < 1) return;
+    const fmt = v => {
+      let [i, d] = Math.abs(v).toFixed(decimals).split(".");
+      if (groupSep) i = i.replace(/\B(?=(\d{3})+(?!\d))/g, groupSep);
+      return (v < 0 ? "-" : "") + i + (decimals ? decSep + d : "");
+    };
+    const before = text.slice(0, m.index) + text.slice(m.index).match(/^\s*/)[0];
+    const after = text.slice(m.index + m[0].length);
+    const trailing = m[0].match(/\s*$/)[0];
+    const start = performance.now(), dur = 1100;
+    const step = t => {
+      const k = Math.min(1, (t - start) / dur), e = 1 - Math.pow(1 - k, 4);
+      node.textContent = before + fmt(target * e) + trailing + after;
+      if (k < 1) requestAnimationFrame(step); else node.textContent = text;
+    };
+    requestAnimationFrame(step);
+  }
+  const counters = document.querySelectorAll("[data-count], .stat-value:not(.sm), .tariff-card .price");
+  if (!reduce && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver(entries => entries.forEach(en => { if (en.isIntersecting) { countUp(en.target); io.unobserve(en.target); } }), { threshold: .3 });
+    counters.forEach(c => io.observe(c));
+    // Поява великих блоків при прокручуванні
+    const rv = new IntersectionObserver(entries => entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); rv.unobserve(en.target); } }), { threshold: .1 });
+    document.querySelectorAll(".reveal").forEach(el => rv.observe(el));
+  } else {
+    document.querySelectorAll(".reveal").forEach(el => el.classList.add("in"));
+  }
 })();

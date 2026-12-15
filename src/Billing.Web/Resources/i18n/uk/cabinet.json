@@ -12,7 +12,6 @@
   "cabinet.unit.Voice": "хв",
   "cabinet.unit.Sms": "SMS",
   "cabinet.unit.RoamingData": "МБ",
-
   "cabinet.home.title": "Мій кабінет",
   "cabinet.home.hello": "Вітаємо, {0}!",
   "cabinet.home.balance": "Основний баланс",
@@ -37,7 +36,6 @@
   "cabinet.home.tile.reco": "Підберемо вигідніший тариф за вашим споживанням.",
   "cabinet.home.tile.notif": "Повідомлення про списання, бонуси та ліміти.",
   "cabinet.home.tile.tickets": "Питання щодо рахунків чи зв'язку? Напишіть нам.",
-
   "cabinet.balance.subtitle": "Поповнення, оплата рахунків, докупка пакетів та історія операцій.",
   "cabinet.balance.topup": "Поповнення рахунку",
   "cabinet.balance.amount": "Сума, ₴",
@@ -62,7 +60,6 @@
   "cabinet.balance.fromMain": "З балансу",
   "cabinet.balance.fromBonus": "Бонусами",
   "cabinet.balance.after": "Баланс після",
-
   "cabinet.invoice.title": "Рахунок {0}",
   "cabinet.invoice.details": "Деталі рахунку",
   "cabinet.invoice.idemKey": "Ключ ідемпотентності",
@@ -90,7 +87,6 @@
   "cabinet.invoice.noAttempts": "Спроб оплати ще не було.",
   "cabinet.invoice.providerTx": "ID транзакції провайдера",
   "cabinet.invoice.error": "Помилка",
-
   "cabinet.tariffs.subtitle": "Тарифи, доступні для категорії «{0}».",
   "cabinet.tariffs.filter": "Фільтр тарифів",
   "cabinet.tariffs.empty": "За цим фільтром тарифів не знайдено.",
@@ -109,7 +105,6 @@
   "cabinet.tariffs.switchNextConfirm": "Перейти на «{0}» після {1}? Тоді буде списано {2}.",
   "cabinet.tariffs.invoiceCreated": "Створено рахунок {0}. Оберіть спосіб оплати.",
   "cabinet.tariffs.scheduledDone": "Перехід на «{0}» заплановано з {1}.",
-
   "cabinet.my.subtitle": "Активний тариф, автопродовження та історія змін.",
   "cabinet.my.active": "Активний тариф",
   "cabinet.my.start": "Початок",
@@ -131,7 +126,6 @@
   "cabinet.my.jobResult": "Обробка періоду: продовжено {0}, переходів {1}, невдалих {2}, завершено {3}.",
   "cabinet.my.history": "Історія тарифів",
   "cabinet.my.noHistory": "Історія порожня.",
-
   "cabinet.bonus.subtitle": "Бали, строки їх дії та обмін на пакети послуг.",
   "cabinet.bonus.available": "Доступно балів",
   "cabinet.bonus.rate": "1 бал = 1 ₴ при оплаті послуг",
@@ -150,7 +144,6 @@
   "cabinet.bonus.expires": "Діє до",
   "cabinet.bonus.history": "Історія руху балів",
   "cabinet.bonus.noHistory": "Історія порожня.",
-
   "cabinet.usage.subtitle": "Пакети послуг, ліміт трафіку та детальне споживання.",
   "cabinet.usage.packages": "Активні пакети",
   "cabinet.usage.order": "Пакети наведено в порядку списання: спочатку бонусні, потім тарифні, у межах групи — що раніше згорають.",
@@ -173,7 +166,6 @@
   "cabinet.usage.amount": "Обсяг",
   "cabinet.usage.fromPackages": "З пакетів",
   "cabinet.usage.money": "Списано",
-
   "cabinet.reco.subtitle": "Три найвигідніші тарифи з урахуванням вашого споживання за останні 30 днів.",
   "cabinet.reco.simulator": "Симулятор споживання",
   "cabinet.reco.profileHint": "Значення взято з вашої історії. Змініть їх, щоб побачити, що буде вигідніше.",
@@ -182,13 +174,11 @@
   "cabinet.reco.subscription": "Абонплата",
   "cabinet.reco.extra": "Понад пакет",
   "cabinet.reco.choose": "Обрати",
-
   "cabinet.notif.subtitle": "Непрочитаних: {0}",
   "cabinet.notif.readAll": "Позначити все прочитаним",
   "cabinet.notif.allRead": "Усі сповіщення прочитано.",
   "cabinet.notif.empty": "Сповіщень поки немає.",
   "cabinet.notif.new": "Нове",
-
   "cabinet.tickets.subtitle": "Задайте питання підтримці — відповідь з'явиться тут і в SMS.",
   "cabinet.tickets.new": "Нове звернення",
   "cabinet.tickets.faq": "Можливо, відповідь уже є:",
@@ -204,7 +194,6 @@
   "cabinet.ticket.send": "Надіслати",
   "cabinet.ticket.commented": "Повідомлення додано.",
   "cabinet.ticket.reopenHint": "Звернення закрито; нове повідомлення поверне його в роботу.",
-
   "cabinet.profile.subtitle": "Контактні дані, мова інтерфейсу та безпека.",
   "cabinet.profile.contacts": "Контактні дані",
   "cabinet.profile.phoneHint": "Номер змінюється лише через підтримку.",
@@ -219,5 +208,13 @@
   "cabinet.profile.currentPassword": "Поточний пароль",
   "cabinet.profile.changePassword": "Змінити пароль",
   "cabinet.profile.passwordNote": "Після зміни пароля всі сесії буде завершено.",
-  "cabinet.profile.passwordChanged": "Пароль змінено. Увійдіть знову."
+  "cabinet.profile.passwordChanged": "Пароль змінено. Увійдіть знову.",
+  "cabinet.home.quick": "Швидкі дії",
+  "cabinet.home.quick.topup": "Картка, Google/Apple Pay",
+  "cabinet.home.quick.tariff": "Каталог і перехід",
+  "cabinet.home.quick.addon": "Інтернет, хвилини, SMS",
+  "cabinet.home.quick.bonus": "Обмін балів на пакети",
+  "cabinet.home.quick.exchange": "Обміняти бали",
+  "cabinet.home.left": "залишилось",
+  "cabinet.home.unlimitedNone": "немає пакета"
 }

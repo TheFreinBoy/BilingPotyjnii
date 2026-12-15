@@ -100,6 +100,9 @@ public sealed class NotificationService(IBillingDb db, INotificationSender sende
     }
 
     /// <summary>SMS без запису в центр сповіщень (одноразові коди — абонента може ще не існувати).</summary>
+    public Task SendEmailAsync(string email, string subject, string text, CancellationToken ct = default) =>
+        sender.SendAsync(new OutgoingMessage(NotificationChannel.Email, email, null, subject, text), ct);
+
     public Task SendSmsAsync(string phone, string text, CancellationToken ct = default) =>
         sender.SendAsync(new OutgoingMessage(NotificationChannel.Sms, phone, null, "SMS", text), ct);
 }

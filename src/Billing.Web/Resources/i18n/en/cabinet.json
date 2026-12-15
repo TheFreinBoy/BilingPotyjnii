@@ -12,7 +12,6 @@
   "cabinet.unit.Voice": "min",
   "cabinet.unit.Sms": "SMS",
   "cabinet.unit.RoamingData": "MB",
-
   "cabinet.home.title": "My account",
   "cabinet.home.hello": "Hello, {0}!",
   "cabinet.home.balance": "Main balance",
@@ -37,7 +36,6 @@
   "cabinet.home.tile.reco": "We will find a better plan for your usage.",
   "cabinet.home.tile.notif": "Charges, bonuses and limit alerts.",
   "cabinet.home.tile.tickets": "Questions about bills or service? Write to us.",
-
   "cabinet.balance.subtitle": "Top-ups, invoice payments, add-ons and transaction history.",
   "cabinet.balance.topup": "Top up balance",
   "cabinet.balance.amount": "Amount, ₴",
@@ -62,7 +60,6 @@
   "cabinet.balance.fromMain": "From balance",
   "cabinet.balance.fromBonus": "With bonuses",
   "cabinet.balance.after": "Balance after",
-
   "cabinet.invoice.title": "Invoice {0}",
   "cabinet.invoice.details": "Invoice details",
   "cabinet.invoice.idemKey": "Idempotency key",
@@ -90,7 +87,6 @@
   "cabinet.invoice.noAttempts": "No payment attempts yet.",
   "cabinet.invoice.providerTx": "Provider transaction ID",
   "cabinet.invoice.error": "Error",
-
   "cabinet.tariffs.subtitle": "Plans available for the “{0}” category.",
   "cabinet.tariffs.filter": "Plan filter",
   "cabinet.tariffs.empty": "No plans match this filter.",
@@ -109,7 +105,6 @@
   "cabinet.tariffs.switchNextConfirm": "Switch to “{0}” after {1}? {2} will be charged then.",
   "cabinet.tariffs.invoiceCreated": "Invoice {0} created. Choose a payment method.",
   "cabinet.tariffs.scheduledDone": "Switch to “{0}” scheduled from {1}.",
-
   "cabinet.my.subtitle": "Active plan, auto-renewal and change history.",
   "cabinet.my.active": "Active plan",
   "cabinet.my.start": "Start",
@@ -131,7 +126,6 @@
   "cabinet.my.jobResult": "Period processing: renewed {0}, switched {1}, failed {2}, expired {3}.",
   "cabinet.my.history": "Plan history",
   "cabinet.my.noHistory": "History is empty.",
-
   "cabinet.bonus.subtitle": "Points, their expiry and exchange for bundles.",
   "cabinet.bonus.available": "Available points",
   "cabinet.bonus.rate": "1 point = 1 ₴ when paying for services",
@@ -150,7 +144,6 @@
   "cabinet.bonus.expires": "Valid until",
   "cabinet.bonus.history": "Points history",
   "cabinet.bonus.noHistory": "History is empty.",
-
   "cabinet.usage.subtitle": "Bundles, data limit and detailed usage.",
   "cabinet.usage.packages": "Active bundles",
   "cabinet.usage.order": "Bundles are listed in charging order: bonus first, then plan bundles; within a group, the soonest to expire first.",
@@ -173,7 +166,6 @@
   "cabinet.usage.amount": "Volume",
   "cabinet.usage.fromPackages": "From bundles",
   "cabinet.usage.money": "Charged",
-
   "cabinet.reco.subtitle": "The three best-value plans based on your usage in the last 30 days.",
   "cabinet.reco.simulator": "Usage simulator",
   "cabinet.reco.profileHint": "Values come from your history. Change them to see what would be cheaper.",
@@ -182,13 +174,11 @@
   "cabinet.reco.subscription": "Subscription",
   "cabinet.reco.extra": "Beyond bundle",
   "cabinet.reco.choose": "Choose",
-
   "cabinet.notif.subtitle": "Unread: {0}",
   "cabinet.notif.readAll": "Mark all as read",
   "cabinet.notif.allRead": "All notifications marked as read.",
   "cabinet.notif.empty": "No notifications yet.",
   "cabinet.notif.new": "New",
-
   "cabinet.tickets.subtitle": "Ask support — the answer will appear here and by SMS.",
   "cabinet.tickets.new": "New request",
   "cabinet.tickets.faq": "Maybe the answer is already here:",
@@ -204,7 +194,6 @@
   "cabinet.ticket.send": "Send",
   "cabinet.ticket.commented": "Message added.",
   "cabinet.ticket.reopenHint": "The request is closed; a new message will reopen it.",
-
   "cabinet.profile.subtitle": "Contact details, interface language and security.",
   "cabinet.profile.contacts": "Contact details",
   "cabinet.profile.phoneHint": "The number can only be changed via support.",
@@ -219,5 +208,13 @@
   "cabinet.profile.currentPassword": "Current password",
   "cabinet.profile.changePassword": "Change password",
   "cabinet.profile.passwordNote": "All sessions will be ended after the change.",
-  "cabinet.profile.passwordChanged": "Password changed. Please sign in again."
+  "cabinet.profile.passwordChanged": "Password changed. Please sign in again.",
+  "cabinet.home.quick": "Quick actions",
+  "cabinet.home.quick.topup": "Card, Google/Apple Pay",
+  "cabinet.home.quick.tariff": "Catalog & switch",
+  "cabinet.home.quick.addon": "Data, minutes, SMS",
+  "cabinet.home.quick.bonus": "Points for packages",
+  "cabinet.home.quick.exchange": "Exchange points",
+  "cabinet.home.left": "left",
+  "cabinet.home.unlimitedNone": "no package"
 }

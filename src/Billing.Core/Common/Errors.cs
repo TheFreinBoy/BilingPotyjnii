@@ -19,6 +19,7 @@ public static class ErrorCodes
 {
     public const string InvalidPhone = "INVALID_PHONE";
     public const string PhoneTaken = "PHONE_TAKEN";
+    public const string EmailTaken = "EMAIL_TAKEN";
     public const string UserNotFound = "USER_NOT_FOUND";
     public const string WeakPassword = "WEAK_PASSWORD";
     public const string InvalidCredentials = "INVALID_CREDENTIALS";

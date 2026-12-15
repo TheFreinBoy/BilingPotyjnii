@@ -5,11 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Billing.Web.Pages.Account;
 
-/// <summary>Вхід за паролем або одноразовим SMS-кодом (US1 · FR 2.1.1).</summary>
+/// <summary>Вхід за номером телефону або e-mail: паролем чи одноразовим кодом (SMS або лист) (US1 · FR 2.1.1).</summary>
 public class LoginModel(AuthService auth, SignInHelper signIn) : AppPage
 {
     [BindProperty(SupportsGet = true)] public string Mode { get; set; } = "password";
-    [BindProperty] public string? Phone { get; set; }
+    [BindProperty] public string? Login { get; set; }
     [BindProperty] public string? Password { get; set; }
     [BindProperty] public string? Code { get; set; }
     public bool CodeSent { get; set; }
@@ -19,7 +19,7 @@ public class LoginModel(AuthService auth, SignInHelper signIn) : AppPage
 
     public Task<IActionResult> OnPostAsync() => Run(async () =>
     {
-        var user = await auth.LoginWithPasswordAsync(Phone ?? "", Password ?? "");
+        var user = await auth.LoginWithPasswordAsync(Login ?? "", Password ?? "");
         if (user.Role != UserRole.Subscriber)
         {
             await auth.RequestCodeAsync(user.Phone, OtpPurpose.StaffMfa);
@@ -35,8 +35,7 @@ public class LoginModel(AuthService auth, SignInHelper signIn) : AppPage
         Mode = "code";
         return Run(async () =>
         {
-            Phone = PhoneNumber.Normalize(Phone);
-            await auth.RequestCodeAsync(Phone, OtpPurpose.Login);
+            Login = await auth.RequestLoginCodeAsync(Login ?? "");
             CodeSent = true;
             return Page();
         });
@@ -48,7 +47,7 @@ public class LoginModel(AuthService auth, SignInHelper signIn) : AppPage
         CodeSent = true;
         return Run(async () =>
         {
-            var user = await auth.LoginWithCodeAsync(Phone ?? "", Code ?? "");
+            var user = await auth.LoginWithCodeAsync(Login ?? "", Code ?? "");
             if (user.Role != UserRole.Subscriber)
                 throw new BillingException(ErrorCodes.InvalidCredentials, "Працівники оператора входять за паролем і SMS-кодом.");
             await signIn.SignInAsync(user);

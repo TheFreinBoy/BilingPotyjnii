@@ -66,6 +66,7 @@ public class BillingDbContext(DbContextOptions<BillingDbContext> options) : DbCo
             e.Property(x => x.Phone).HasMaxLength(13);
             e.Property(x => x.Name).HasMaxLength(100);
             e.Property(x => x.Email).HasMaxLength(254);
+            e.HasIndex(x => x.Email).IsUnique().HasFilter("Email IS NOT NULL");
             e.Property(x => x.Language).HasMaxLength(5);
         });
         m.Entity<OtpCode>().HasIndex(x => new { x.Phone, x.Purpose });

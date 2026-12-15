@@ -13,10 +13,11 @@
     </div>
     @if (Model.Mode == "code")
     {
-        <form method="post" asp-page-handler="RequestCode" class="stack">
+        <form method="post" asp-page="/Account/Login" asp-page-handler="RequestCode" asp-route-mode="code" class="stack">
             <div class="field">
-                <label for="phone-c">@T["field.phone"]</label>
-                <input id="phone-c" type="tel" name="Phone" value="@Model.Phone" placeholder="+380 67 111 22 33" autocomplete="tel" required />
+                <label for="login-c">@T["field.login"]</label>
+                <input id="login-c" type="text" name="Login" value="@Model.Login" placeholder="@T["auth.loginPlaceholder"]" autocomplete="username" required readonly="@Model.CodeSent" />
+                <span class="hint">@T["auth.codeWhere"]</span>
             </div>
             @if (!Model.CodeSent)
             {
@@ -25,24 +26,24 @@
         </form>
         @if (Model.CodeSent)
         {
-            <form method="post" asp-page-handler="Code" class="stack mt">
-                <input type="hidden" name="Phone" value="@Model.Phone" />
-                <div class="alert alert-info small">@T["auth.codeSent", Model.Phone ?? ""] <a href="/Dev/Sms" target="_blank">@T["auth.openSms"]</a></div>
+            <form method="post" asp-page="/Account/Login" asp-page-handler="Code" asp-route-mode="code" class="stack mt">
+                <input type="hidden" name="Login" value="@Model.Login" />
+                <div class="alert alert-info small">@T["auth.codeSent", Model.Login ?? ""] <a href="/Dev/Sms" target="_blank">@T["auth.openSms"]</a></div>
                 <div class="field">
                     <label for="code">@T["field.code"]</label>
                     <input id="code" class="code-input" name="Code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required autofocus />
                 </div>
                 <button class="btn btn-primary btn-block" type="submit">@T["auth.login.submit"]</button>
-                <button class="btn btn-ghost btn-sm" type="submit" formaction="?handler=RequestCode&mode=code" formnovalidate>@T["auth.resendCode"]</button>
+                <button class="btn btn-ghost btn-sm" type="submit" asp-page="/Account/Login" asp-page-handler="RequestCode" asp-route-mode="code" formnovalidate>@T["auth.resendCode"]</button>
             </form>
         }
     }
     else
     {
-        <form method="post" class="stack">
+        <form method="post" asp-page="/Account/Login" class="stack">
             <div class="field">
-                <label for="phone">@T["field.phone"]</label>
-                <input id="phone" type="tel" name="Phone" value="@Model.Phone" placeholder="+380 67 111 22 33" autocomplete="username" required autofocus />
+                <label for="login">@T["field.login"]</label>
+                <input id="login" type="text" name="Login" value="@Model.Login" placeholder="@T["auth.loginPlaceholder"]" autocomplete="username" required autofocus />
             </div>
             <div class="field">
                 <div class="row"><label for="password">@T["field.password"]</label><span class="spacer"></span><a class="small" href="/Account/ForgotPassword">@T["auth.forgot"]</a></div>

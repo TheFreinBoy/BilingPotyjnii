@@ -7,27 +7,49 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] · @T["app.name"]</title>
+    <link rel="icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
 <div class="auth">
     <section class="auth-hero" aria-hidden="true">
-        <a class="brand" href="/" style="color:#fff"><span class="brand-mark">B</span><span>@T["app.name"]<small style="color:rgba(255,255,255,.7)">@T["app.tagline"]</small></span></a>
-        <div>
-            <h1>@T["auth.hero.title"]</h1>
-            <p>@T["auth.hero.text"]</p>
-            <div class="mt-2">
-                <div class="feature"><span class="icon">₴</span><div><b>@T["auth.hero.f1"]</b><span>@T["auth.hero.f1.text"]</span></div></div>
-                <div class="feature"><span class="icon">★</span><div><b>@T["auth.hero.f2"]</b><span>@T["auth.hero.f2.text"]</span></div></div>
-                <div class="feature"><span class="icon">⇅</span><div><b>@T["auth.hero.f3"]</b><span>@T["auth.hero.f3.text"]</span></div></div>
+        <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+        <span class="grid-bg"></span>
+        <a class="brand" href="/"><span class="brand-mark">@Icons.Get("bolt")</span><span>@T["app.name"]<small>@T["app.tagline"]</small></span></a>
+        <div class="hero-body">
+            <div>
+                <h1>@T["auth.hero.title"] <span class="grad-text">@T["auth.hero.titleAccent"]</span></h1>
+                <p>@T["auth.hero.text"]</p>
+                <div class="features">
+                    <div class="feature"><span class="icon">@Icons.Get("wallet")</span><div><b>@T["auth.hero.f1"]</b><span>@T["auth.hero.f1.text"]</span></div></div>
+                    <div class="feature"><span class="icon">@Icons.Get("gift")</span><div><b>@T["auth.hero.f2"]</b><span>@T["auth.hero.f2.text"]</span></div></div>
+                    <div class="feature"><span class="icon">@Icons.Get("shieldlock")</span><div><b>@T["auth.hero.f3"]</b><span>@T["auth.hero.f3.text"]</span></div></div>
+                </div>
+            </div>
+            <div class="mock-phone" data-tilt>
+                <div class="notch"></div>
+                <div class="mock-card">
+                    <small>@T["auth.hero.mock.balance"]</small>
+                    <b>1 250,00 ₴</b>
+                    <small>★ 340</small>
+                </div>
+                <div class="mock-row">
+                    <div class="mock-tile">@T["auth.hero.mock.data"]<b>18,4 ГБ</b><div class="mock-bar"><i></i></div></div>
+                    <div class="mock-tile">@T["auth.hero.mock.min"]<b>420</b><div class="mock-bar"><i></i></div></div>
+                </div>
+                <div class="mock-list">
+                    <div><i></i>@T["auth.hero.mock.l1"]</div>
+                    <div><i></i>@T["auth.hero.mock.l2"]</div>
+                    <div><i></i>@T["auth.hero.mock.l3"]</div>
+                </div>
             </div>
         </div>
-        <small style="color:rgba(255,255,255,.6)">@T["auth.hero.foot"]</small>
+        <small class="foot-note">@T["auth.hero.foot"]</small>
     </section>
     <main class="auth-panel" id="main">
         <div class="auth-card">
             <div class="auth-top">
-                <span class="muted small"><a href="/Dev/Sms">@T["nav.sms"]</a></span>
+                <a class="small row" href="/Dev/Sms">@Icons.Get("message") @T["nav.sms"]</a>
                 <form method="post" asp-page="/Culture" class="lang-switch">
                     <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
                     <button type="submit" name="culture" value="uk" aria-pressed="@(culture == "uk" ? "true" : "false")">УКР</button>

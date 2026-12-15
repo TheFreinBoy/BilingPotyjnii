@@ -8,7 +8,7 @@
     <h1>@T["auth.mfa.title"]</h1>
     <p class="muted">@T["auth.mfa.text"]</p>
     <div class="alert alert-info small">@T["auth.mfa.hint"] <a href="/Dev/Sms" target="_blank">@T["auth.openSms"]</a></div>
-    <form method="post" class="stack">
+    <form method="post" asp-page="/Account/Mfa" class="stack">
         <div class="field">
             <label for="code">@T["field.code"]</label>
             <input id="code" class="code-input" name="Code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required autofocus />
