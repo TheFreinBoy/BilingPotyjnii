@@ -11,12 +11,12 @@ dotnet reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdi
 
 `TestResults/` та `coverage-report/` — у `.gitignore`; у CI HTML-звіт публікується як артефакт `coverage-report-ubuntu-latest`.
 
-## Результат (15.12.2026, 184 тести, коміт 7049b64 + тести цієї роботи)
+## Результат (15.12.2026, 191 тест, коміт 0155d22)
 
 | Збірка | Рядки | Примітка |
 |---|---|---|
-| **Разом** | **84.3 %** (2359 з 2798) | гілки 62.8 % (748 з 1190), методи 86.1 % |
-| Billing.Core | 82.0 % | бізнес-логіка |
+| **Разом** | **84.4 %** (2418 з 2862) | гілки 63.2 % (773 з 1223), методи 86.3 % |
+| Billing.Core | 82.3 % | бізнес-логіка |
 | Billing.Infrastructure | 100 % | DbContext, сідер, адаптери, DI |
 
 Billing.Web (Razor Pages, контролери) у вимірювання не входить: тестовий проєкт посилається лише на Core та
