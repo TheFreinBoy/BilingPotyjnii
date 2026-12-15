@@ -86,11 +86,7 @@
     <div class="main">
         <header class="topbar">
             <button type="button" class="icon-btn nav-toggle" data-nav-toggle aria-label="@T["layout.navigation"]">@Icons.Get("menu")</button>
-            <form method="post" asp-page="/Culture" class="lang-switch" aria-label="@T["layout.language"]">
-                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
-                <button type="submit" name="culture" value="uk" aria-pressed="@(culture == "uk" ? "true" : "false")">УКР</button>
-                <button type="submit" name="culture" value="en" aria-pressed="@(culture == "en" ? "true" : "false")">ENG</button>
-            </form>
+            <partial name="_LangMenu" />
             @if (role is not null)
             {
                 var bellHref = role == UserRole.Admin ? "/Admin/Monitoring" : role == UserRole.Subscriber ? "/Cabinet/Notifications" : "/Support/Tickets";

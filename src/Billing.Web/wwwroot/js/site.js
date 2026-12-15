@@ -237,3 +237,15 @@
     document.querySelectorAll(".reveal").forEach(el => el.classList.add("in"));
   }
 })();
+
+// Меню мови (🌐): закривається кліком поза ним або клавішею Esc.
+(function () {
+  const menus = document.querySelectorAll("[data-lang-menu]");
+  if (!menus.length) return;
+  document.addEventListener("click", e => {
+    menus.forEach(m => { if (m.open && !m.contains(e.target)) m.open = false; });
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") menus.forEach(m => { if (m.open) { m.open = false; m.querySelector("summary")?.focus(); } });
+  });
+})();

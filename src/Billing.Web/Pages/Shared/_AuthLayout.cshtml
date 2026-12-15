@@ -34,11 +34,7 @@
         <div class="auth-card">
             <div class="auth-top">
                 <a class="small row" href="/Dev/Sms">@Icons.Get("message") @T["nav.sms"]</a>
-                <form method="post" asp-page="/Culture" class="lang-switch">
-                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
-                    <button type="submit" name="culture" value="uk" aria-pressed="@(culture == "uk" ? "true" : "false")">УКР</button>
-                    <button type="submit" name="culture" value="en" aria-pressed="@(culture == "en" ? "true" : "false")">ENG</button>
-                </form>
+                <partial name="_LangMenu" />
             </div>
             <partial name="_Flash" />
             @RenderBody()

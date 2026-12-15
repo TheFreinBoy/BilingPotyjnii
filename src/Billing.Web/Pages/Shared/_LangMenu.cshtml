@@ -1,0 +1,11 @@
+@{
+    var culture = Text.Culture;
+}
+<details class="lang-menu" data-lang-menu>
+    <summary class="icon-btn" aria-label="@T["layout.language"]" title="@T["layout.language"]"><span class="globe" aria-hidden="true">🌐</span></summary>
+    <form method="post" asp-page="/Culture" class="lang-pop" aria-label="@T["layout.language"]">
+        <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+        <button type="submit" name="culture" value="uk" aria-pressed="@(culture == "uk" ? "true" : "false")"><b>UA</b> Українська</button>
+        <button type="submit" name="culture" value="en" aria-pressed="@(culture == "en" ? "true" : "false")"><b>EN</b> English</button>
+    </form>
+</details>
