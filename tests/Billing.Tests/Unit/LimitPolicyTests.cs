@@ -19,4 +19,20 @@ public class LimitPolicyTests
 
         Assert.Equal(expected, status);
     }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    public void GetStatus_RejectsNonPositiveLimit(string limit)
+    {
+        var ex = Assert.Throws<Billing.Core.Common.ValidationException>(() => LimitPolicy.GetStatus(10m, D(limit)));
+
+        Assert.Equal(Billing.Core.Common.ErrorCodes.InvalidLimit, ex.Code);
+    }
+
+    [Fact]
+    public void GetStatus_RejectsNegativeUsage()
+    {
+        Assert.Throws<Billing.Core.Common.ValidationException>(() => LimitPolicy.GetStatus(-0.01m, 1000m));
+    }
 }
